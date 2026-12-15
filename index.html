@@ -60,7 +60,7 @@ input,select{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;
 <div id="feature"></div>
 <h3 style="margin:10px 0">Paling Populer <span style="color:#FF6B00;font-size:13px;float:right" onclick="filterCat='SEMUA';render()">Lihat Semua</span></h3>
 <div class="pop" id="pop"></div>
-<h3 style="margin:14px 0 8px">Semua Menu</h3>
+<h3 id="semuaTitle" style="margin:14px 0 8px">Semua Menu</h3>
 <div id="menus"></div>
 <div class="card"><h3>Keranjang</h3><div id="cartList" style="color:#ccc">Belum ada pesanan</div><div style="margin-top:10px"><div class="row" style="color:#aaa"><span>Subtotal</span><span id="subTotal" style="text-align:right">Rp 0</span></div><div class="row" style="font-weight:900;margin-top:6px"><span>Total</span><span id="grandTotal" style="text-align:right;color:#FF6B00">Rp 0</span></div></div>
 <button class="big orange" style="margin-top:12px" onclick="openCart()">PESAN SEKARANG → KE KASIR</button></div>
@@ -152,6 +152,5 @@ function tambahMenu(){let n=document.getElementById('mNama').value;let h=+docume
 function editHarga(i){let h=prompt('Harga baru untuk '+menus[i].nama,menus[i].harga);if(h){menus[i].harga=+h;save();render();alert('Harga diubah.')}}
 function toggleShow(i){menus[i].show=!menus[i].show;save();render()}
 function setPromo(){promo=document.getElementById('promoText').value||promo;save();render();alert('Promo disimpan.')}
-function doSearch(){let q=document.getElementById('searchInp').value.toLowerCase();let list=menus.filter(m=>m.show && m.nama.toLowerCase().includes(q));document.getElementById('menus').innerHTML=list.map(m=>`<div class="card menu" onclick="openDetail(${m.id})"><img src="${m.img}"><div style="flex:1"><b>${m.nama}</b><br><span style="color:#888;font-size:12px">${m.desc||''}</span><div class="price">Rp ${m.harga.toLocaleString('id-ID')}</div></div><button class="big orange" style="width:auto;padding:10px 16px" onclick="event.stopPropagation();openDetail(${m.id})">+</button></div>`).join('')||'<p style="color:#888">Menu gak ketemu.</p>';}  
-render();
+function doSearch(){let q=document.getElementById('searchInp').value.toLowerCase().trim();let list=menus.filter(m=>m.show && (m.nama.toLowerCase().includes(q)||m.kat.toLowerCase().includes(q)||(m.desc||'').toLowerCase().includes(q)));document.getElementById('feature').style.display=q?'none':'block';document.getElementById('pop').style.display=q?'none':'flex';let title=document.getElementById('semuaTitle');if(title)title.innerText=q?`Hasil untuk "${q}" (${list.length})`:'Semua Menu';document.getElementById('menus').innerHTML=list.map(m=>`<div class="card menu" onclick="openDetail(${m.id})"><img src="${m.img}"><div style="flex:1"><b>${m.nama}</b><br><span style="color:#888;font-size:12px">${m.desc||''}</span><div class="price">Rp ${m.harga.toLocaleString('id-ID')}</div></div><button class="big orange" style="width:auto;padding:10px 16px" onclick="event.stopPropagation();openDetail(${m.id})">+</button></div>`).join('')||'<p style="color:#888">Menu gak ketemu.</p>';if(q)document.getElementById('menus').scrollIntoView({behavior:'smooth'});}
 </script></body></html>
