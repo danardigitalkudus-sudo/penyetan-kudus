@@ -49,7 +49,7 @@ input,select{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;
 </div>
 <div class="wrap">
 <div id="customer">
-<div class="search">🔍 <input id="searchInp" placeholder="Cari lele, ayam, hampers..." oninput="render()"></div>
+<div class="search" onclick="document.getElementById('searchInp').focus()">🔍 <input id="searchInp" placeholder="Cari lele, ayam, hampers..." oninput="doSearch()"></div>
 <div class="cats" id="cats"></div>
 <div id="bookingBox" class="card hidden"><h2>📅 BOOKING MEJA</h2>
 <input id="bkNama" placeholder="Nama - contoh: Budi"><input id="bkWa" placeholder="Nomor WA"><input type="date" id="bkTgl"><input type="time" id="bkJam"><input type="number" id="bkOrang" placeholder="Jumlah Orang">
@@ -152,5 +152,6 @@ function tambahMenu(){let n=document.getElementById('mNama').value;let h=+docume
 function editHarga(i){let h=prompt('Harga baru untuk '+menus[i].nama,menus[i].harga);if(h){menus[i].harga=+h;save();render();alert('Harga diubah.')}}
 function toggleShow(i){menus[i].show=!menus[i].show;save();render()}
 function setPromo(){promo=document.getElementById('promoText').value||promo;save();render();alert('Promo disimpan.')}
+function doSearch(){let q=document.getElementById('searchInp').value.toLowerCase();let list=menus.filter(m=>m.show && m.nama.toLowerCase().includes(q));document.getElementById('menus').innerHTML=list.map(m=>`<div class="card menu" onclick="openDetail(${m.id})"><img src="${m.img}"><div style="flex:1"><b>${m.nama}</b><br><span style="color:#888;font-size:12px">${m.desc||''}</span><div class="price">Rp ${m.harga.toLocaleString('id-ID')}</div></div><button class="big orange" style="width:auto;padding:10px 16px" onclick="event.stopPropagation();openDetail(${m.id})">+</button></div>`).join('')||'<p style="color:#888">Menu gak ketemu.</p>';}  
 render();
 </script></body></html>
