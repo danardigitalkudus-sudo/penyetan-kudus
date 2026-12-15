@@ -82,7 +82,10 @@ input,select{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;
 <div id="admin" class="hidden">
 <div class="card"><h2>⚙️ ADMIN</h2><input id="pwAdmin" type="password" placeholder="Password Admin"><button class="big red" onclick="login('admin')">MASUK</button></div>
 <div id="adminIn" class="hidden">
-<div class="card"><h2>Tambah Menu</h2><input id="mNama" placeholder="Nama Menu"><input id="mHarga" type="number" placeholder="Harga"><input id="mKat" placeholder="Kategori - LELE / AYAM PENYET / HAMPERS / MINUMAN"><button class="big green" onclick="tambahMenu()">+ TAMBAH MENU</button></div>
+<div class="card"><h2>Tambah Menu</h2><input id="mNama" placeholder="Nama Menu"><input id="mHarga" type="number" placeholder="Harga"><input id="mKat" placeholder="Kategori - LELE / AYAM PENYET / HAMPERS / MINUMAN">
+<p style="color:#aaa;font-size:13px;margin:8px 0 2px">Foto Menu (pilih salah satu):</p>
+<input id="mFoto" type="file" accept="image/*" style="background:#2A2A2A;color:#fff">
+<input id="mFotoUrl" placeholder="Atau tempel link foto - contoh: https://...">
 <div class="card"><h2>Daftar Menu</h2><div id="adminList"></div></div>
 <div class="card"><h2>Promo Hampers</h2><input id="promoText" placeholder="Tulis Promo"><button class="big yellow" onclick="setPromo()">SIMPAN PROMO</button><p id="promoOut"></p></div>
 <div class="card"><h2>Laporan Hari Ini</h2><div id="laporan"></div></div>
@@ -145,7 +148,7 @@ function pilihMeja(i,meja){if(bookings.some((b,j)=>b.meja===meja && j!==i))retur
 function kunciMeja(i){if(!bookings[i].meja)return alert('Pilih meja dulu');bookings[i].status='DIKUNCI';save();render();alert('Booking dikunci: '+bookings[i].meja)}
 function tolakBooking(i){bookings.splice(i,1);save();render()}
 function inputWA(){let n=document.getElementById('waNama').value;let j=document.getElementById('waJam').value;let o=document.getElementById('waOrang').value;if(!n)return alert('Isi nama dari WA');bookings.push({nama:n+' (dari WA)',jam:j||'12:00',orang:o||'6',kelas:'BIASA',meja:''});save();render();alert('Booking WA dimasukkan.')}
-function tambahMenu(){let n=document.getElementById('mNama').value;let h=+document.getElementById('mHarga').value;let k=document.getElementById('mKat').value||'LAINNYA';if(!n||!h)return alert('Isi nama & harga');menus.push({id:Date.now(),nama:n,harga:h,kat:k,img:'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800',show:true,desc:'Menu baru.'});save();render();alert('Menu ditambah.')}
+function tambahMenu(){let n=document.getElementById('mNama').value;let h=+document.getElementById('mHarga').value;let k=document.getElementById('mKat').value||'LAINNYA';let url=document.getElementById('mFotoUrl').value;let f=document.getElementById('mFoto').files[0];if(!n||!h)return alert('Isi nama & harga');if(f){let r=new FileReader();r.onload=function(e){menus.push({id:Date.now(),nama:n,harga:h,kat:k,img:e.target.result,show:true,desc:'Menu baru.'});save();render();alert('Menu + foto ditambah.')};r.readAsDataURL(f)}else{menus.push({id:Date.now(),nama:n,harga:h,kat:k,img:url||'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800',show:true,desc:'Menu baru.'});save();render();alert('Menu ditambah.')}} 
 function editHarga(i){let h=prompt('Harga baru untuk '+menus[i].nama,menus[i].harga);if(h){menus[i].harga=+h;save();render();alert('Harga diubah.')}}
 function toggleShow(i){menus[i].show=!menus[i].show;save();render()}
 function setPromo(){promo=document.getElementById('promoText').value||promo;save();render();alert('Promo disimpan.')}
