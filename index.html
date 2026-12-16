@@ -32,20 +32,14 @@ button.gray{background:#6b7280} button.green{background:#15803d} button.orange{b
 <body>
 <header>
   <h1>Super Penyet Kudus</h1>
-  <p id="headerSub">Mau makan apa hari ini?</p>
+  <p id="headerSub">Masuk sebagai Kasir?</p>
 </header>
 <div class="wrap">
 
-<!-- PILIH ROLE -->
-<div class="card" id="roleBox">
-  <button onclick="showRole('customer')">Saya Customer</button>
-  <button class="gray" onclick="showRole('kasir')">Saya Kasir</button>
-</div>
-
-<!-- CUSTOMER -->
-<div id="customerView" class="hidden">
+<!-- CUSTOMER LANGSUNG, GAK ADA TOMBOL SAYA CUSTOMER LAGI -->
+<div id="customerView">
   <div class="card">
-    <b>Order Customer (Contoh)</b>
+    <b>Order Customer</b>
     <input id="custMeja" placeholder="Nomor Meja, contoh: 3">
     <input id="custNama" placeholder="Nama">
     <input id="custMenu" placeholder="Menu, contoh: Ayam Penyet x1">
@@ -55,7 +49,7 @@ button.gray{background:#6b7280} button.green{background:#15803d} button.orange{b
 </div>
 
 <!-- KASIR -->
-<div id="kasirView" class="hidden">
+<div id="kasirView">
   <!-- LOGIN KASIR : ILANG KALO UDAH LOGIN -->
   <div class="card" id="loginBox">
     <b>KASIR - KUDUS</b>
@@ -63,51 +57,38 @@ button.gray{background:#6b7280} button.green{background:#15803d} button.orange{b
     <button onclick="loginKasir()">MASUK</button>
   </div>
 
-  <div class="tabs">
-    <button id="tabBaru" class="on" onclick="setTab('BARU')">Pesanan Baru</button>
-    <button id="tabNota" onclick="setTab('NOTA')">Print Nota</button>
-    <button id="tabTolak" onclick="setTab('DITOLAK')">Ditolak</button>
-    <button id="tabSelesai" onclick="setTab('SELESAI')">Selesai</button>
+  <!-- TAB KASIR : MUNCUL KALO UDAH LOGIN -->
+  <div id="kasirTabs" class="hidden">
+    <div class="tabs">
+      <button id="tabBaru" class="on" onclick="setTab('BARU')">Pesanan Baru</button>
+      <button id="tabNota" onclick="setTab('NOTA')">Print Nota</button>
+      <button id="tabTolak" onclick="setTab('DITOLAK')">Ditolak</button>
+      <button id="tabSelesai" onclick="setTab('SELESAI')">Selesai</button>
+    </div>
+    <div class="card hidden" id="searchBox">
+      <b>Cari Meja mau bayar:</b>
+      <input class="search" id="cariMeja" placeholder="Ketik nomer meja, contoh: 3" oninput="renderKasir()">
+      <small>Ketik 3 = Meja 3 muncul paling atas</small>
+    </div>
+    <div id="kasirList"></div>
   </div>
-
-  <!-- PENCARIAN HANYA DI PRINT NOTA -->
-  <div class="card hidden" id="searchBox">
-    <b>Cari Meja mau bayar:</b>
-    <input class="search" id="cariMeja" placeholder="Ketik nomer meja, contoh: 3" oninput="renderKasir()">
-    <small>Ketik 3 = Meja 3 muncul paling atas</small>
-  </div>
-
-  <div id="kasirList"></div>
 </div>
 
 </div>
-
-<!-- AREA PRINT 1 HALAMAN -->
 <div id="printArea" class="hidden"></div>
 
 <script>
 let pesanan = JSON.parse(localStorage.getItem('spk_pesanan')||'[]');
-let role = null, kasirLogin = false, tab = 'BARU';
-
+let kasirLogin = false, tab = 'BARU';
 function simpan(){ localStorage.setItem('spk_pesanan', JSON.stringify(pesanan)); }
-function showRole(r){
-  role=r;
-  document.getElementById('customerView').classList.toggle('hidden', r!=='customer');
-  document.getElementById('kasirView').classList.toggle('hidden', r!=='kasir');
-  updateHeader();
-  renderKasir(); renderCustomer();
-}
 function updateHeader(){
   const h=document.getElementById('headerSub');
-  if(role==='kasir' && !kasirLogin) h.textContent='Masuk sebagai Kasir?';
-  else if(role==='kasir' && kasirLogin) h.textContent='Kamu sebagai Kasir.';
-  else h.textContent='Mau makan apa hari ini?';
-  document.getElementById('loginBox').classList.toggle('hidden', !(role==='kasir' && !kasirLogin));
+  h.textContent = kasirLogin ? 'Kamu sebagai Kasir.' : 'Masuk sebagai Kasir?';
+  document.getElementById('loginBox').classList.toggle('hidden', kasirLogin);
+  document.getElementById('kasirTabs').classList.toggle('hidden', !kasirLogin);
 }
 function loginKasir(){
-  if(document.getElementById('kasirPass').value.trim()===''){
-    alert('Isi password dulu mas'); return;
-  }
+  if(!document.getElementById('kasirPass').value.trim()){ alert('Isi password dulu mas'); return; }
   kasirLogin=true; updateHeader(); renderKasir();
 }
 function buatPesanan(){
@@ -120,7 +101,7 @@ function buatPesanan(){
   document.getElementById('custMeja').value=''; document.getElementById('custMenu').value='';
   alert('Pesanan terkirim ke Kasir!');
 }
-function setTab(t){ tab=t; document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));
+function setTab(t){ tab=t;
   document.getElementById('tabBaru').classList.toggle('on',t==='BARU');
   document.getElementById('tabNota').classList.toggle('on',t==='NOTA');
   document.getElementById('tabTolak').classList.toggle('on',t==='DITOLAK');
@@ -130,8 +111,8 @@ function setTab(t){ tab=t; document.querySelectorAll('.tabs button').forEach(b=>
 function setStatus(id, status){
   const p=pesanan.find(x=>x.id===id); if(!p) return;
   p.status=status;
-  if(status==='NOTA'){ printDapur(p); }
-  if(status==='SELESAI'){ printCustomer(p); }
+  if(status==='NOTA') printDapur(p);
+  if(status==='SELESAI') printCustomer(p);
   simpan(); renderKasir();
 }
 function renderCustomer(){
@@ -141,14 +122,12 @@ function renderKasir(){
   const cari=(document.getElementById('cariMeja')?.value||'').trim().toLowerCase();
   document.getElementById('searchBox').classList.toggle('hidden', tab!=='NOTA');
   let list = pesanan.filter(p=>p.status===tab);
-  // Di Print Nota: yang dicari muncul paling atas
   if(tab==='NOTA' && cari){
     list.sort((a,b)=>{
       const am = String(a.meja).toLowerCase().includes(cari) ? 0 : 1;
       const bm = String(b.meja).toLowerCase().includes(cari) ? 0 : 1;
       return am-bm;
     });
-    // Kalo ada yang cocok, tampilkan yang cocok dulu paling atas, sisanya tetap di bawah
   }
   if(!list.length){ document.getElementById('kasirList').innerHTML='<p>Kosong</p>'; return; }
   document.getElementById('kasirList').innerHTML = list.map(p=>{
@@ -172,7 +151,7 @@ function printCustomer(p){
   window.print();
   setTimeout(()=>document.getElementById('printArea').classList.add('hidden'),500);
 }
-renderKasir();
+updateHeader(); renderKasir(); renderCustomer();
 </script>
 </body>
 </html>
