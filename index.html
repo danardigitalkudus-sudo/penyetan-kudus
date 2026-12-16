@@ -133,7 +133,7 @@ let menus=[
 {id:4,nama:'Es Teh',harga:5000,kat:'MINUMAN',img:'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=800',show:true,desc:'Es teh manis segar, temen makan penyet paling pas.'}];
 let cart=[],orders=[],bookings=[];
 let bkKelas='BIASA',mode='dine',tabKasir='pesanan',filterCat='SEMUA';
-let sel={id:null,sambal:'Ijo',pedas:5,nasi:'Putih',qty:1};
+let sel={id:null,sambal:'Ijo',pedas:0,nasi:'Putih',qty:1};
 let promo=localStorage.getItem('sp_promo')||'PROMO: NOEL A DISKON 10% - 13 Nov s/d 6 Des 2026';
 let kasirLogin=localStorage.getItem('sp_kasir_login')==='1',pelayanLogin=localStorage.getItem('sp_pelayan_login')==='1',adminLogin=localStorage.getItem('sp_admin_login')==='1',currentView='customer';
 function getMeja(){return new URLSearchParams(location.search).get('meja')||localStorage.getItem('meja')||'5'}
@@ -149,6 +149,7 @@ function pickChip(el,key,val){el.parentElement.querySelectorAll('.opt').forEach(
 function showBooking(){document.getElementById('bookingBox').classList.remove('hidden');window.scrollTo(0,0)}
 function mejaTerisi(no){return orders.some(o=>String(o.meja||'').includes(String(no)) && o.status!=='SELESAI' && o.status!=='DITOLAK');}
 function klikMeja(no){if(mejaTerisi(no)){alert('⚠️ Meja '+no+' masih TERISI! Pesenannya masih jalan. Tunggu kasir LUNAS dulu.');return;}document.getElementById('noMeja').value=no;buatQR();}
+function bersihNama(str){return String(str||'').replace(/Pedas\s*\d+/gi,'').replace(/\s+/g,' ').trim();}
 function render(){
 let q=(document.getElementById('searchInp').value||'').toLowerCase();
 let cats=['SEMUA','LELE','AYAM PENYET','HAMPERS','MINUMAN'];
@@ -160,36 +161,35 @@ document.getElementById('menus').innerHTML=list.map(m=>`<div class="card menu" o
 let total=cart.reduce((s,c)=>s+c.harga*c.qty,0);
 let mejaSaya=getMeja();let elMeja=document.getElementById('mejaSaya');if(elMeja)elMeja.innerText=mejaSaya;
 let my=orders.filter(o=>String(o.meja||'').includes(mejaSaya) && o.status!=='SELESAI' && o.status!=='DITOLAK');
-let elMy=document.getElementById('myOrders');if(elMy)elMy.innerHTML=my.length?my.map(o=>`<div style="border-bottom:1px solid #333;padding:8px 0"><b>${o.items}</b><br><span style="color:#FF6B00">Total Rp ${(o.total||0).toLocaleString('id-ID')}</span> - ${o.waktu||''}<br><span style="color:#16A34A;font-weight:800">${o.status}</span></div>`).join(''):'Belum ada pesanan. Pesen dulu di atas ya.';
+let elMy=document.getElementById('myOrders');if(elMy)elMy.innerHTML=my.length?my.map(o=>`<div style="border-bottom:1px solid #333;padding:8px 0"><b>${bersihNama(o.items)}</b><br><span style="color:#FF6B00">Total Rp ${(o.total||0).toLocaleString('id-ID')}</span> - ${o.waktu||''}<br><span style="color:#16A34A;font-weight:800">${o.status}</span></div>`).join(''):'Belum ada pesanan. Pesen dulu di atas ya.';
 let badge=document.getElementById('cartBadge');if(badge){let n=cart.reduce((s,c)=>s+c.qty,0);badge.style.display=n?'inline-block':'none';badge.innerText=n;}
-document.getElementById('cartList').innerHTML=cart.length?cart.map((c,i)=>`${c.qty}x ${c.nama} ${c.sambal!=='-'?'- Sambal '+c.sambal+' Pedas '+c.pedas+' Nasi '+c.nasi:''} - Rp ${(c.harga*c.qty).toLocaleString('id-ID')} <span style="color:#FF6B00;cursor:pointer" onclick="cart.splice(${i},1);render()">[x]</span>`).join('<br>'):'Belum ada pesanan';
+document.getElementById('cartList').innerHTML=cart.length?cart.map((c,i)=>`${c.qty}x ${c.nama} ${c.sambal!=='-'?'Sambal '+c.sambal+' Nasi '+c.nasi:''} - Rp ${(c.harga*c.qty).toLocaleString('id-ID')} <span style="color:#FF6B00;cursor:pointer" onclick="cart.splice(${i},1);render()">[x]</span>`).join('<br>'):'Belum ada pesanan';
 document.getElementById('subTotal').innerText='Rp '+total.toLocaleString('id-ID');document.getElementById('grandTotal').innerText='Rp '+total.toLocaleString('id-ID');document.getElementById('cartTotal').innerText='Total: Rp '+total.toLocaleString('id-ID');
 let cariMejaPel=document.getElementById('cariMejaPelayan')?document.getElementById('cariMejaPelayan').value.trim():'';
 let grid=document.getElementById('mejaGrid');if(grid){let arr=[];for(let n=1;n<=20;n++){if(cariMejaPel && !String(n).includes(cariMejaPel))continue;let isi=mejaTerisi(n);arr.push(`<button class="mejaBtn" style="background:${isi?'#D92B1F':'#16A34A'};color:#fff" onclick="klikMeja(${n})">${isi?'🔴':'🟢'} MEJA ${n}<br><span style="font-size:11px">${isi?'TERISI':'KOSONG'}</span></button>`);}grid.innerHTML=arr.join('')||'Meja tidak ketemu';}
 let cariNota=(document.getElementById('cariMejaNota')?document.getElementById('cariMejaNota').value:'').trim().toLowerCase();
 let cariBox=document.getElementById('cariNotaBox');if(cariBox)cariBox.classList.toggle('hidden',tabKasir!=='nota');
-if(tabKasir==='pesanan'){let f=orders.map((o,i)=>({o,i})).filter(x=>x.o.status.includes('BARU'));document.getElementById('kasirList').innerHTML=f.length?f.map(x=>`<div class="card"><b>${x.o.meja} - ${x.o.status} - ${x.o.waktu}</b><br>${x.o.items}<br><b>Total Rp ${x.o.total.toLocaleString('id-ID')}</b><div class="row" style="margin-top:8px"><button class="big green" onclick="setuju(${x.i})">SETUJU & PRINT → DAPUR</button><button class="big red" onclick="tolak(${x.i})">TOLAK</button></div></div>`).join(''):'Belum ada pesanan baru.'}
-else if(tabKasir==='nota'){let f=orders.map((o,i)=>({o,i})).filter(x=>x.o.status==='DISETUJUI');if(cariNota){f.sort((a,b)=>{let am=String(a.o.meja).toLowerCase().includes(cariNota)?0:1;let bm=String(b.o.meja).toLowerCase().includes(cariNota)?0:1;return am-bm;});}document.getElementById('kasirList').innerHTML=f.length?f.map(x=>`<div class="card"><b>${x.o.meja} - ${x.o.status} - ${x.o.waktu}</b><br>${x.o.items}<br><b>Total Rp ${x.o.total.toLocaleString('id-ID')}</b><button class="big yellow" style="margin-top:8px" onclick="printCustomer(${x.i})">PRINT NOTA CUSTOMER & LUNAS</button><p style="color:#aaa;font-size:12px">Pencet ini = nota ke-print + meja otomatis kosong + pesenan di HP customer langsung hilang</p></div>`).join(''):'Belum ada yang mau di-print nota.'}
-else if(tabKasir==='ditolak'){let f=orders.map((o,i)=>({o,i})).filter(x=>x.o.status==='DITOLAK');document.getElementById('kasirList').innerHTML=f.length?f.map(x=>`<div class="card"><b>${x.o.meja} - DITOLAK - ${x.o.waktu}</b><br>${x.o.items}<br><b>Total Rp ${x.o.total.toLocaleString('id-ID')}</b></div>`).join(''):'Belum ada yang ditolak.'}
-else if(tabKasir==='selesai'){let f=orders.map((o,i)=>({o,i})).filter(x=>x.o.status==='SELESAI');document.getElementById('kasirList').innerHTML=f.length?f.map(x=>`<div class="card"><b>${x.o.meja} - SELESAI - ${x.o.waktu}</b><br>${x.o.items}<br><b>Total Rp ${x.o.total.toLocaleString('id-ID')}</b></div>`).join(''):'Belum ada yang selesai.'}
+if(tabKasir==='pesanan'){let f=orders.map((o,i)=>({o,i})).filter(x=>x.o.status.includes('BARU'));document.getElementById('kasirList').innerHTML=f.length?f.map(x=>`<div class="card"><b>${x.o.meja} - ${x.o.status} - ${x.o.waktu}</b><br>${bersihNama(x.o.items)}<br><b>Total Rp ${x.o.total.toLocaleString('id-ID')}</b><div class="row" style="margin-top:8px"><button class="big green" onclick="setuju(${x.i})">SETUJU & PRINT → DAPUR</button><button class="big red" onclick="tolak(${x.i})">TOLAK</button></div></div>`).join(''):'Belum ada pesanan baru.'}
+else if(tabKasir==='nota'){let f=orders.map((o,i)=>({o,i})).filter(x=>x.o.status==='DISETUJUI');if(cariNota){f.sort((a,b)=>{let am=String(a.o.meja).toLowerCase().includes(cariNota)?0:1;let bm=String(b.o.meja).toLowerCase().includes(cariNota)?0:1;return am-bm;});}document.getElementById('kasirList').innerHTML=f.length?f.map(x=>`<div class="card"><b>${x.o.meja} - ${x.o.status} - ${x.o.waktu}</b><br>${bersihNama(x.o.items)}<br><b>Total Rp ${x.o.total.toLocaleString('id-ID')}</b><button class="big yellow" style="margin-top:8px" onclick="printCustomer(${x.i})">PRINT NOTA CUSTOMER & LUNAS</button><p style="color:#aaa;font-size:12px">Pencet ini = nota ke-print + meja otomatis kosong + pesenan di HP customer langsung hilang</p></div>`).join(''):'Belum ada yang mau di-print nota.'}
+else if(tabKasir==='ditolak'){let f=orders.map((o,i)=>({o,i})).filter(x=>x.o.status==='DITOLAK');document.getElementById('kasirList').innerHTML=f.length?f.map(x=>`<div class="card"><b>${x.o.meja} - DITOLAK - ${x.o.waktu}</b><br>${bersihNama(x.o.items)}<br><b>Total Rp ${x.o.total.toLocaleString('id-ID')}</b></div>`).join(''):'Belum ada yang ditolak.'}
+else if(tabKasir==='selesai'){let f=orders.map((o,i)=>({o,i})).filter(x=>x.o.status==='SELESAI');document.getElementById('kasirList').innerHTML=f.length?f.map(x=>`<div class="card"><b>${x.o.meja} - SELESAI - ${x.o.waktu}</b><br>${bersihNama(x.o.items)}<br><b>Total Rp ${x.o.total.toLocaleString('id-ID')}</b></div>`).join(''):'Belum ada yang selesai.'}
 else{document.getElementById('kasirList').innerHTML=bookings.length?bookings.map((b,i)=>`<div class="card"><b>BOOKING - ${b.nama} - Jam ${b.jam} - ${b.orang} Orang - ${b.kelas}</b><br>Status: ${b.meja||'Belum dikasih meja'}<div class="row" style="margin-top:8px"><button class="big yellow" onclick="pilihMeja(${i},'VIP 1')">VIP 1</button><button class="big yellow" onclick="pilihMeja(${i},'VIP 2')">VIP 2</button><button class="big yellow" onclick="pilihMeja(${i},'BIASA 1')">BIASA 1</button></div><div class="row" style="margin-top:8px"><button class="big green" onclick="kunciMeja(${i})">SETUJU & KUNCI MEJA</button><button class="big red" onclick="tolakBooking(${i})">TOLAK</button></div></div>`).join(''):'Belum ada booking.'}
-document.getElementById('pelayanList').innerHTML=orders.filter(o=>o.status==='DISETUJUI').map(o=>`${o.meja} - ${o.items}`).join('<br>')||'Belum ada yang di-print.';
+document.getElementById('pelayanList').innerHTML=orders.filter(o=>o.status==='DISETUJUI').map(o=>`${o.meja} - ${bersihNama(o.items)}`).join('<br>')||'Belum ada yang di-print.';
 document.getElementById('adminList').innerHTML=menus.map((m,i)=>`<div class="card">${m.nama} - Rp ${m.harga.toLocaleString('id-ID')} - ${m.show?'TAMPIL':'DISEMBUNYIKAN'}<div class="row" style="margin-top:8px"><button class="big yellow" onclick="editHarga(${i})">EDIT HARGA</button><button class="big gray" onclick="toggleShow(${i})">SEMBUNYIKAN</button></div></div>`).join('');
 document.getElementById('laporan').innerHTML=`Hari ini: ${orders.length} pesanan, Total Rp ${orders.reduce((s,o)=>s+o.total,0).toLocaleString('id-ID')}. Booking: ${bookings.length}.`;
 document.getElementById('promoOut').innerText=promo;
 }
-function openDetail(id){let m=menus.find(x=>x.id===id);let isFood=(m.kat==='LELE'||m.kat==='AYAM PENYET');sel={id:m.id,sambal:isFood?'Ijo':'-',pedas:isFood?5:0,nasi:isFood?'Putih':'-',qty:1};let opt=isFood?`<p><b>Choose Sambal</b></p><button class="opt on" onclick="selSambal(this,'Ijo')">Ijo</button><button class="opt" onclick="selSambal(this,'Terasi')">Terasi</button><p style="margin-top:12px"><b>Choose Pedas</b></p>${[1,2,3,4,5].map(p=>`<button class="opt ${p===5?'on':''}" onclick="selPedas(this,${p})">${p}</button>`).join('')}<p style="margin-top:12px"><b>Choose Nasi</b></p><button class="opt on" onclick="selNasi(this,'Putih')">Putih</button><button class="opt" onclick="selNasi(this,'Liwet')">Liwet</button>`:`<p style="color:#aaa">Menu ini gak pake sambal / pedas / nasi.</p>`;document.getElementById('detailBox').innerHTML=`<div class="detail"><img src="${m.img}"><div class="detailBody"><p onclick="closeDetail()" style="color:#888;cursor:pointer">← Kembali</p><div class="row"><h2 style="margin:0">${m.nama}</h2><span class="price" style="text-align:right">Rp ${m.harga.toLocaleString('id-ID')}</span></div><p style="color:#FF6B00">⭐ 4.7 • 15-20 Menit • 300 Kcal</p><p style="color:#ccc;line-height:1.5"><b>Description</b><br>${m.desc}</p>${opt}<div style="margin-top:14px"><b>Add-ons</b><p style="color:#888;font-size:13px">Sambal extra, kerupuk, nasi tambah bisa request ke kasir.</p></div><div class="row" style="align-items:center;margin-top:16px"><button class="qtyBtn" onclick="sel.qty=Math.max(1,sel.qty-1);document.getElementById('qtyTxt').innerText=sel.qty;document.getElementById('addBtn').innerText='Add to Cart - Rp '+(sel.qty*${m.harga}).toLocaleString('id-ID')">-</button><b id="qtyTxt" style="text-align:center;font-size:20px">1</b><button class="qtyBtn" onclick="sel.qty++;document.getElementById('qtyTxt').innerText=sel.qty;document.getElementById('addBtn').innerText='Add to Cart - Rp '+(sel.qty*${m.harga}).toLocaleString('id-ID')">+</button><button class="big orange" id="addBtn" style="flex:2" onclick="addFromDetail()">Add to Cart - Rp ${m.harga.toLocaleString('id-ID')}</button></div></div></div>`;window.scrollTo(0,0)}
+function openDetail(id){let m=menus.find(x=>x.id===id);let isFood=(m.kat==='LELE'||m.kat==='AYAM PENYET');sel={id:m.id,sambal:isFood?'Ijo':'-',pedas:0,nasi:isFood?'Putih':'-',qty:1};let opt=isFood?`<p><b>Pilih Sambal</b></p><button class="opt on" onclick="selSambal(this,'Ijo')">Ijo</button><button class="opt" onclick="selSambal(this,'Terasi')">Terasi</button><p style="margin-top:12px"><b>Pilih Nasi</b></p><button class="opt on" onclick="selNasi(this,'Putih')">Putih</button><button class="opt" onclick="selNasi(this,'Liwet')">Liwet</button>`:`<p style="color:#aaa">Menu ini gak pake sambal / nasi.</p>`;document.getElementById('detailBox').innerHTML=`<div class="detail"><img src="${m.img}"><div class="detailBody"><p onclick="closeDetail()" style="color:#888;cursor:pointer">← Kembali</p><div class="row"><h2 style="margin:0">${m.nama}</h2><span class="price" style="text-align:right">Rp ${m.harga.toLocaleString('id-ID')}</span></div><p style="color:#FF6B00">⭐ 4.7 • 15-20 Menit • 300 Kcal</p><p style="color:#ccc;line-height:1.5"><b>Description</b><br>${m.desc}</p>${opt}<div style="margin-top:14px"><b>Add-ons</b><p style="color:#888;font-size:13px">Sambal extra, kerupuk, nasi tambah bisa request ke kasir.</p></div><div class="row" style="align-items:center;margin-top:16px"><button class="qtyBtn" onclick="sel.qty=Math.max(1,sel.qty-1);document.getElementById('qtyTxt').innerText=sel.qty;document.getElementById('addBtn').innerText='Add to Cart - Rp '+(sel.qty*${m.harga}).toLocaleString('id-ID')">-</button><b id="qtyTxt" style="text-align:center;font-size:20px">1</b><button class="qtyBtn" onclick="sel.qty++;document.getElementById('qtyTxt').innerText=sel.qty;document.getElementById('addBtn').innerText='Add to Cart - Rp '+(sel.qty*${m.harga}).toLocaleString('id-ID')">+</button><button class="big orange" id="addBtn" style="flex:2" onclick="addFromDetail()">Add to Cart - Rp ${m.harga.toLocaleString('id-ID')}</button></div></div></div>`;window.scrollTo(0,0)}
 function selSambal(el,v){el.parentElement.querySelectorAll('.opt').forEach(c=>c.classList.remove('on'));el.classList.add('on');sel.sambal=v}
-function selPedas(el,v){let chips=[...el.parentElement.querySelectorAll('.opt')];let idx=chips.indexOf(el);chips.forEach((c,i)=>c.classList.toggle('on',i===idx));sel.pedas=v}
 function selNasi(el,v){el.parentElement.querySelectorAll('.opt').forEach(c=>c.classList.remove('on'));el.classList.add('on');sel.nasi=v}
-function addFromDetail(){let m=menus.find(x=>x.id===sel.id);cart.push({nama:m.nama,harga:m.harga,qty:sel.qty,sambal:sel.sambal,pedas:sel.pedas,nasi:sel.nasi});closeDetail();render();openCart()}
+function addFromDetail(){let m=menus.find(x=>x.id===sel.id);cart.push({nama:m.nama,harga:m.harga,qty:sel.qty,sambal:sel.sambal,pedas:0,nasi:sel.nasi});closeDetail();render();openCart()}
 function closeDetail(){document.getElementById('detailBox').innerHTML=''}
-function openCart(){let role=getRole();if(role!=='all'&&role!=='customer')return;if(!cart.length){alert('Keranjang masih kosong');return}let total=cart.reduce((s,c)=>s+c.harga*c.qty,0);document.getElementById('cartBox').innerHTML=`<div class="detail"><div class="detailBody"><p onclick="closeCart()" style="color:#888;cursor:pointer">← Kembali</p><h2>Keranjang</h2><p style="color:#888">MEJA ${getMeja()} • KUDUS</p>${cart.map((c,i)=>`<div class="card menu"><div style="flex:1"><b>${c.qty}x ${c.nama}</b><br><span style="color:#888;font-size:13px">${c.sambal!=='-'?'Sambal '+c.sambal+' • Pedas '+c.pedas+' • Nasi '+c.nasi:'Tanpa sambal'}</span></div><b>Rp ${(c.harga*c.qty).toLocaleString('id-ID')}</b><span style="color:#FF6B00;cursor:pointer" onclick="cart.splice(${i},1);closeCart();render();openCart()"> ✕</span></div>`).join('')}<div class="card"><div class="row" style="color:#aaa"><span>Subtotal</span><span style="text-align:right">Rp ${total.toLocaleString('id-ID')}</span></div><div class="row" style="color:#aaa"><span>Ongkir</span><span style="text-align:right">Rp 0</span></div><div class="row" style="font-weight:900;margin-top:8px"><span>Total</span><span style="text-align:right;color:#FF6B00">Rp ${total.toLocaleString('id-ID')}</span></div></div><button class="big orange" onclick="doCheckout()">PESAN SEKARANG • Rp ${total.toLocaleString('id-ID')}</button><button class="big gray" style="margin-top:8px" onclick="closeCart()">LANJUT BELANJA</button></div></div>`}
+function openCart(){let role=getRole();if(role!=='all'&&role!=='customer')return;if(!cart.length){alert('Keranjang masih kosong');return}let total=cart.reduce((s,c)=>s+c.harga*c.qty,0);document.getElementById('cartBox').innerHTML=`<div class="detail"><div class="detailBody"><p onclick="closeCart()" style="color:#888;cursor:pointer">← Kembali</p><h2>Keranjang</h2><p style="color:#888">MEJA ${getMeja()} • KUDUS</p>${cart.map((c,i)=>`<div class="card menu"><div style="flex:1"><b>${c.qty}x ${c.nama}</b><br><span style="color:#888;font-size:13px">${c.sambal!=='-'?'Sambal '+c.sambal+' • Nasi '+c.nasi:'Tanpa sambal'}</span></div><b>Rp ${(c.harga*c.qty).toLocaleString('id-ID')}</b><span style="color:#FF6B00;cursor:pointer" onclick="cart.splice(${i},1);closeCart();render();openCart()"> ✕</span></div>`).join('')}<div class="card"><div class="row" style="color:#aaa"><span>Subtotal</span><span style="text-align:right">Rp ${total.toLocaleString('id-ID')}</span></div><div class="row" style="color:#aaa"><span>Ongkir</span><span style="text-align:right">Rp 0</span></div><div class="row" style="font-weight:900;margin-top:8px"><span>Total</span><span style="text-align:right;color:#FF6B00">Rp ${total.toLocaleString('id-ID')}</span></div></div><button class="big orange" onclick="doCheckout()">PESAN SEKARANG • Rp ${total.toLocaleString('id-ID')}</button><button class="big gray" style="margin-top:8px" onclick="closeCart()">LANJUT BELANJA</button></div></div>`}
 function closeCart(){document.getElementById('cartBox').innerHTML=''}
 function doCheckout(){
   if(!fbReady){alert('Server belum disetting!');return;}
   let total=cart.reduce((s,c)=>s+c.harga*c.qty,0);
-  let items=cart.map(c=>`${c.qty}x ${c.nama} ${c.sambal!=='-'?'Sambal '+c.sambal+' Pedas '+c.pedas+' Nasi '+c.nasi:''}`).join(', ');
+  let items=cart.map(c=>`${c.qty}x ${c.nama} ${c.sambal!=='-'?'Sambal '+c.sambal+' Nasi '+c.nasi:''}`).join(', ');
   let mejaTxt='MEJA '+getMeja();
   let lama=orders.find(o=>String(o.meja||'').includes(mejaTxt) && o.status!=='SELESAI' && o.status!=='DITOLAK');
   if(lama && lama._key){
@@ -216,6 +216,7 @@ function rapiNota(str){
       let m = it.match(/(\d+)x\s+(.+)/);
       let qty = m ? parseInt(m[1]) : 1;
       let nama = m ? m[2] : it;
+      nama = bersihNama(nama);
       let harga = 0;
       if(nama.toLowerCase().includes('lele')) harga = 25000;
       else if(nama.toLowerCase().includes('ayam')) harga = 28000;
@@ -227,12 +228,29 @@ function rapiNota(str){
   });
   return out;
 }
+function rapiDapur(str){
+  if(!str) return '';
+  let parts = String(str).split(' + TAMBAH: ');
+  let out = '';
+  parts.forEach((p, idx)=>{
+    if(idx>0) out += `<div style="text-align:center">--- TAMBAH ---</div>`;
+    let items = p.split(', ');
+    items.forEach(it=>{
+      let m = it.match(/(\d+)x\s+(.+)/);
+      let qty = m ? parseInt(m[1]) : 1;
+      let nama = m ? m[2] : it;
+      nama = bersihNama(nama);
+      out += `<div style="margin-bottom:10px"><b>${qty}x ${nama}</b></div>`;
+    });
+  });
+  return out;
+}
 function setuju(i){
   let key=orders[i]._key;if(!key)return;let o=orders[i];
   let udahPrint = o.printDapur === true;
   let isiPrint = (udahPrint && o.status.includes('TAMBAH') && o.tambahTerakhir) ? o.tambahTerakhir : o.items;
   let judul = (udahPrint && o.status.includes('TAMBAH')) ? `DAPUR - ${o.meja||''} - TAMBAHAN - ${o.waktu||''}` : `DAPUR - ${o.meja||''} - ${o.waktu||''}`;
-  printStruk(judul, rapiNota(isiPrint)+`<br>Catatan: ${o.note||o.catatan||'-'}`);
+  printStruk(judul, rapiDapur(isiPrint)+`<br>Catatan: ${o.note||o.catatan||'-'}`);
   db.ref('orders/'+key).update({status:'DISETUJUI',printDapur:true,tambahTerakhir:''});
 }
 function tolak(i){let key=orders[i]._key;if(!key)return;db.ref('orders/'+key).update({status:'DITOLAK'});}
