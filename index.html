@@ -205,16 +205,43 @@ function checkout(){openCart()}
 function kirimBooking(){if(!fbReady){alert('Server belum disetting!');return;}let nama=document.getElementById('bkNama').value;let jam=document.getElementById('bkJam').value;let orang=document.getElementById('bkOrang').value;if(!nama||!jam)return alert('Isi Nama & Jam dulu');db.ref('bookings').push({nama,jam,orang:orang||'6',kelas:bkKelas,meja:''});alert('Booking dikirim ke Kasir.')}
 function buatQR(){let m=document.getElementById('noMeja').value||'5';localStorage.setItem('meja',m);document.getElementById('mejaLabel').innerText='MEJA '+m+' (dari QR Pelayan) • KUDUS';document.getElementById('qrOut').innerHTML=`<div style="font-size:100px">🔲</div><p>QR MEJA ${m}</p><p style="font-size:12px;color:#aaa">super-penyet-kudus.vercel.app?meja=${m}</p>`;document.getElementById('qrInfo').innerText='QR sudah dibuat.'}
 function login(role){let pw=document.getElementById(role==='pelayan'?'pwPelayan':role==='kasir'?'pwKasir':'pwAdmin').value;let ok={pelayan:'pelayan123',kasir:'kasir123',admin:'admin123'}[role];if(pw!==ok)return alert('Password salah');if(role==='kasir'){kasirLogin=true;localStorage.setItem('sp_kasir_login','1');syncKasirLoginUI();}if(role==='pelayan'){pelayanLogin=true;localStorage.setItem('sp_pelayan_login','1');syncPelayanLoginUI();}if(role==='admin'){adminLogin=true;localStorage.setItem('sp_admin_login','1');syncAdminLoginUI();}document.getElementById(role+'In').classList.remove('hidden');alert('Login '+role+' berhasil');render()}
+function rapiNota(str){
+  if(!str) return '';
+  let parts = String(str).split(' + TAMBAH: ');
+  let out = '';
+  parts.forEach((p, idx)=>{
+    if(idx>0) out += `<div style="text-align:center">--- TAMBAH ---</div>`;
+    let items = p.split(', ');
+    items.forEach(it=>{
+      let m = it.match(/(\d+)x\s+(.+)/);
+      let qty = m ? parseInt(m[1]) : 1;
+      let nama = m ? m[2] : it;
+      let harga = 0;
+      if(nama.toLowerCase().includes('lele')) harga = 25000;
+      else if(nama.toLowerCase().includes('ayam')) harga = 28000;
+      else if(nama.toLowerCase().includes('teh')) harga = 5000;
+      else if(nama.toLowerCase().includes('hampers')||nama.toLowerCase().includes('noel')) harga = 117000;
+      else { let mm = menus.find(x=>nama.toLowerCase().includes(x.nama.toLowerCase().split(' ')[0].toLowerCase())); if(mm) harga = mm.harga; }
+      out += `<div style="display:flex;justify-content:space-between"><span>${qty}x ${nama}</span><span>Rp ${(qty*harga).toLocaleString('id-ID')}</span></div>`;
+    });
+  });
+  return out;
+}
 function setuju(i){
   let key=orders[i]._key;if(!key)return;let o=orders[i];
   let udahPrint = o.printDapur === true;
   let isiPrint = (udahPrint && o.status.includes('TAMBAH') && o.tambahTerakhir) ? o.tambahTerakhir : o.items;
   let judul = (udahPrint && o.status.includes('TAMBAH')) ? `DAPUR - ${o.meja||''} - TAMBAHAN - ${o.waktu||''}` : `DAPUR - ${o.meja||''} - ${o.waktu||''}`;
-  printStruk(judul, isiPrint+`<br><br>Catatan: ${o.note||o.catatan||'-'}`);
+  printStruk(judul, rapiNota(isiPrint)+`<br>Catatan: ${o.note||o.catatan||'-'}`);
   db.ref('orders/'+key).update({status:'DISETUJUI',printDapur:true,tambahTerakhir:''});
 }
 function tolak(i){let key=orders[i]._key;if(!key)return;db.ref('orders/'+key).update({status:'DITOLAK'});}
-function printCustomer(i){let o=orders[i];let key=o._key;let isi=typeof o.items==='string'?o.items:(o.items||[]).map(x=>`${x.qty||1}x ${x.nama||x.name} - Rp ${((x.qty||1)*(x.harga||x.price||0)).toLocaleString('id-ID')}`).join('<br>');printStruk(`CUSTOMER - ${o.meja||''} - ${o.waktu||''}`,isi+`<br>----------------<br><b>Total Rp ${(o.total||0).toLocaleString('id-ID')}</b>`);if(key)db.ref('orders/'+key).update({status:'SELESAI',tambahTerakhir:''});}
+function printCustomer(i){
+  let o=orders[i];let key=o._key;
+  let isi=rapiNota(o.items);
+  printStruk(`CUSTOMER - ${o.meja||''} - ${o.waktu||''}`,isi+`<br>----------------<br><b>Total Rp ${(o.total||0).toLocaleString('id-ID')}</b>`);
+  if(key)db.ref('orders/'+key).update({status:'SELESAI',tambahTerakhir:''});
+}
 function printStruk(judul,isi){let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a)}a.innerHTML=`<div style="text-align:center"><b>SUPER PENYET KUDUS</b><br>${judul}<br>----------------</div><div>${isi}</div><div style="text-align:center">----------------<br>Terima kasih</div>`;window.print();}
 function pilihMeja(i,meja){let b=bookings[i];if(!b||!b._key)return;if(bookings.some((x,j)=>x.meja===meja && j!==i))return alert('Meja '+meja+' sudah dikunci');db.ref('bookings/'+b._key).update({meja:meja});}
 function kunciMeja(i){let b=bookings[i];if(!b||!b._key)return;if(!b.meja)return alert('Pilih meja dulu');db.ref('bookings/'+b._key).update({status:'DIKUNCI'});alert('Booking dikunci: '+b.meja)}
