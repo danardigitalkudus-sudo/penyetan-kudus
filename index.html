@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SUPER PENYET KUDUS</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
 @media print{@page{size:58mm auto;margin:0}html,body{width:58mm !important;margin:0 !important;padding:0 !important;height:auto !important;overflow:hidden !important;background:#fff !important}body *{visibility:hidden !important}#printArea,#printArea *{visibility:visible !important}#printArea{display:block !important;position:absolute;left:0;top:0;width:58mm !important;height:auto !important;font-family:monospace;color:#000;background:#fff}.no-print{display:none !important}}
 #printArea{display:none}
@@ -41,7 +43,7 @@ input,select{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;
 .print-area{display:none}
 </style></head>
 <body>
-<header><h1>🌶️ SUPER PENYET KUDUS</h1><h2 id="headerTitle">Mau makan apa<br>hari ini?</h2></header>
+<header><h1>🌶️ SUPER PENYET KUDUS</h1><h2 id="headerTitle">Mau makan apa<br>hari ini?</h2><p id="syncStatus" style="font-size:11px;color:#888;margin:4px 0 0">🔄 Menghubungkan ke server...</p></header>
 <div class="nav no-print" id="mainNav">
 <button onclick="show('customer')" id="b-customer" class="active">CUSTOMER</button>
 <button onclick="show('pelayan')" id="b-pelayan">PELAYAN</button>
@@ -99,19 +101,33 @@ input,select{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;
 <div id="cartBox"></div>
 <div class="print-area" id="printArea"></div>
 <script>
-let menus=JSON.parse(localStorage.getItem('sp_menus')||'null')||[
+// ===== GANTI DISINI PAKE FIREBASE KAMU =====
+const firebaseConfig = {
+  apiKey: "AIzaSyCf5qluROvA12GkrdmSRq4BX7Rv7PRRyRg",
+  authDomain: "super-penyet-kudus.firebaseapp.com",
+  databaseURL: "https://super-penyet-kudus-default-rtdb.firebaseio.com",
+  projectId: "super-penyet-kudus",
+  storageBucket: "super-penyet-kudus.firebasestorage.app",
+  messagingSenderId: "61508614550",
+  appId: "1:61508614550:web:fe86775cd7f66589bc85b7",
+  measurementId: "G-ST1TJK1PWG"
+};
+// ===== SAMPE SINI =====
+let db=null,fbReady=false;
+try{if(firebaseConfig.apiKey!=='GANTI-PUNYA-KAMU'){firebase.initializeApp(firebaseConfig);db=firebase.database();fbReady=true;}}catch(e){fbReady=false;}
+let menus=[
 {id:1,nama:'Lele Penyet',harga:25000,kat:'LELE',img:'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800',show:true,desc:'Lele goreng garing, sambal ijo / terasi, lalapan segar, nasi hangat.'},
 {id:2,nama:'Ayam Penyet',harga:28000,kat:'AYAM PENYET',img:'https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?w=800',show:true,desc:'Ayam kampung penyet, sambal pedas nampol, nasi putih / liwet.'},
 {id:3,nama:'Hampers NOEL A - 117K',harga:117000,kat:'HAMPERS',img:'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=800',show:true,desc:'Hampers Natal isi ayam penyet + sambal + kartu ucapan. Promo 10% 13 Nov - 6 Des 2026.'},
 {id:4,nama:'Es Teh',harga:5000,kat:'MINUMAN',img:'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=800',show:true,desc:'Es teh manis segar, temen makan penyet paling pas.'}];
-let cart=[],orders=JSON.parse(localStorage.getItem('sp_orders')||'[]'),bookings=JSON.parse(localStorage.getItem('sp_bookings')||'[]');
+let cart=[],orders=[],bookings=[];
 let bkKelas='BIASA',mode='dine',tabKasir='pesanan',filterCat='SEMUA';
 let sel={id:null,sambal:'Ijo',pedas:5,nasi:'Putih',qty:1};
 let promo=localStorage.getItem('sp_promo')||'PROMO: NOEL A DISKON 10% - 13 Nov s/d 6 Des 2026';
 let kasirLogin=localStorage.getItem('sp_kasir_login')==='1',pelayanLogin=localStorage.getItem('sp_pelayan_login')==='1',adminLogin=localStorage.getItem('sp_admin_login')==='1',currentView='customer';
 function getMeja(){return new URLSearchParams(location.search).get('meja')||localStorage.getItem('meja')||'5'}
 function getRole(){let r=new URLSearchParams(location.search).get('role');if(r)return r.toLowerCase();if(new URLSearchParams(location.search).get('meja'))return 'customer';return 'all'}
-function save(){localStorage.setItem('sp_menus',JSON.stringify(menus));localStorage.setItem('sp_orders',JSON.stringify(orders));localStorage.setItem('sp_bookings',JSON.stringify(bookings));localStorage.setItem('sp_promo',promo)}
+function save(){localStorage.setItem('sp_promo',promo);if(!fbReady)return;try{db.ref('orders').set(orders);db.ref('bookings').set(bookings);db.ref('menus').set(menus);db.ref('promo').set(promo);}catch(e){}}
 function updateHeader(){let h=document.getElementById('headerTitle');if(!h)return;if(currentView==='kasir'&&!kasirLogin){h.innerHTML='Masuk sebagai Kasir?';}else if(currentView==='kasir'&&kasirLogin){h.innerHTML='Kamu sebagai Kasir.';}else{h.innerHTML='Mau makan apa<br>hari ini?';}}
 function syncKasirLoginUI(){if(kasirLogin){let lb=document.getElementById('kasirLoginBox');if(lb)lb.classList.add('hidden');let ki=document.getElementById('kasirIn');if(ki)ki.classList.remove('hidden');}updateHeader();}
 function syncPelayanLoginUI(){if(pelayanLogin){let lb=document.getElementById('pelayanLoginBox');if(lb)lb.classList.add('hidden');let pi=document.getElementById('pelayanIn');if(pi)pi.classList.remove('hidden');}}
@@ -150,25 +166,33 @@ function addFromDetail(){let m=menus.find(x=>x.id===sel.id);cart.push({nama:m.na
 function closeDetail(){document.getElementById('detailBox').innerHTML=''}
 function openCart(){let role=getRole();if(role!=='all'&&role!=='customer')return;if(!cart.length){alert('Keranjang masih kosong');return}let total=cart.reduce((s,c)=>s+c.harga*c.qty,0);document.getElementById('cartBox').innerHTML=`<div class="detail"><div class="detailBody"><p onclick="closeCart()" style="color:#888;cursor:pointer">← Kembali</p><h2>Keranjang</h2><p style="color:#888">MEJA ${getMeja()} • KUDUS</p>${cart.map((c,i)=>`<div class="card menu"><div style="flex:1"><b>${c.qty}x ${c.nama}</b><br><span style="color:#888;font-size:13px">${c.sambal!=='-'?'Sambal '+c.sambal+' • Pedas '+c.pedas+' • Nasi '+c.nasi:'Tanpa sambal'}</span></div><b>Rp ${(c.harga*c.qty).toLocaleString('id-ID')}</b><span style="color:#FF6B00;cursor:pointer" onclick="cart.splice(${i},1);closeCart();render();openCart()"> ✕</span></div>`).join('')}<div class="card"><div class="row" style="color:#aaa"><span>Subtotal</span><span style="text-align:right">Rp ${total.toLocaleString('id-ID')}</span></div><div class="row" style="color:#aaa"><span>Ongkir</span><span style="text-align:right">Rp 0</span></div><div class="row" style="font-weight:900;margin-top:8px"><span>Total</span><span style="text-align:right;color:#FF6B00">Rp ${total.toLocaleString('id-ID')}</span></div></div><button class="big orange" onclick="doCheckout()">PESAN SEKARANG • Rp ${total.toLocaleString('id-ID')}</button><button class="big gray" style="margin-top:8px" onclick="closeCart()">LANJUT BELANJA</button></div></div>`}
 function closeCart(){document.getElementById('cartBox').innerHTML=''}
-function doCheckout(){let total=cart.reduce((s,c)=>s+c.harga*c.qty,0);let items=cart.map(c=>`${c.qty}x ${c.nama} ${c.sambal!=='-'?'Sambal '+c.sambal+' Pedas '+c.pedas+' Nasi '+c.nasi:''}`).join(', ');orders.push({meja:'MEJA '+getMeja(),items,total,status:'BARU - MENUNGGU KASIR',waktu:new Date().toLocaleTimeString('id-ID')});cart=[];save();closeCart();render();alert('Pesanan dikirim ke KASIR. Tunggu kasir SETUJU & PRINT.')}
+function doCheckout(){if(!fbReady){alert('Server belum disetting! Isi dulu firebaseConfig di atas mas, baru pesanan bisa masuk beda HP.');return;}let total=cart.reduce((s,c)=>s+c.harga*c.qty,0);let items=cart.map(c=>`${c.qty}x ${c.nama} ${c.sambal!=='-'?'Sambal '+c.sambal+' Pedas '+c.pedas+' Nasi '+c.nasi:''}`).join(', ');let newOrder={meja:'MEJA '+getMeja(),items,total,status:'BARU - MENUNGGU KASIR',waktu:new Date().toLocaleTimeString('id-ID')};db.ref('orders').push(newOrder);cart=[];closeCart();render();alert('Pesanan dikirim ke KASIR. Tunggu kasir SETUJU & PRINT.')}
 function checkout(){openCart()}
-function kirimBooking(){let nama=document.getElementById('bkNama').value;let jam=document.getElementById('bkJam').value;let orang=document.getElementById('bkOrang').value;if(!nama||!jam)return alert('Isi Nama & Jam dulu');bookings.push({nama,jam,orang:orang||'6',kelas:bkKelas,meja:''});save();render();alert('Booking dikirim ke Kasir.')}
+function kirimBooking(){if(!fbReady){alert('Server belum disetting!');return;}let nama=document.getElementById('bkNama').value;let jam=document.getElementById('bkJam').value;let orang=document.getElementById('bkOrang').value;if(!nama||!jam)return alert('Isi Nama & Jam dulu');db.ref('bookings').push({nama,jam,orang:orang||'6',kelas:bkKelas,meja:''});alert('Booking dikirim ke Kasir.')}
 function buatQR(){let m=document.getElementById('noMeja').value||'5';localStorage.setItem('meja',m);document.getElementById('mejaLabel').innerText='MEJA '+m+' (dari QR Pelayan) • KUDUS';document.getElementById('qrOut').innerHTML=`<div style="font-size:100px">🔲</div><p>QR MEJA ${m}</p><p style="font-size:12px;color:#aaa">super-penyet-kudus.vercel.app?meja=${m}</p>`;document.getElementById('qrInfo').innerText='QR sudah dibuat.'}
 function login(role){let pw=document.getElementById(role==='pelayan'?'pwPelayan':role==='kasir'?'pwKasir':'pwAdmin').value;let ok={pelayan:'pelayan123',kasir:'kasir123',admin:'admin123'}[role];if(pw!==ok)return alert('Password salah');if(role==='kasir'){kasirLogin=true;localStorage.setItem('sp_kasir_login','1');syncKasirLoginUI();}if(role==='pelayan'){pelayanLogin=true;localStorage.setItem('sp_pelayan_login','1');syncPelayanLoginUI();}if(role==='admin'){adminLogin=true;localStorage.setItem('sp_admin_login','1');syncAdminLoginUI();}document.getElementById(role+'In').classList.remove('hidden');alert('Login '+role+' berhasil');render()}
-function setuju(i){if(orders[i].printDapur){alert('Dapur udah di-print, gak bisa 2x!');return;}let o=orders[i];let items=o.items||o.cart||[];let isi=typeof items==='string'?items:items.map(x=>`${x.qty||1}x ${x.nama||x.name}`).join('<br>');printStruk(`DAPUR - ${o.meja||''} - ${o.waktu||''}`,isi+`<br><br>Catatan: ${o.note||o.catatan||'-'}`);o.status='DISETUJUI';o.printDapur=true;save();render();}
-function tolak(i){orders[i].status='DITOLAK';save();render()}
-function printCustomer(i){let o=orders[i];let items=o.items||o.cart||[];let isi=typeof items==='string'?items:items.map(x=>`${x.qty||1}x ${x.nama||x.name} - Rp ${((x.qty||1)*(x.harga||x.price||0)).toLocaleString('id-ID')}`).join('<br>');printStruk(`CUSTOMER - ${o.meja||''} - ${o.waktu||''}`,isi+`<br>----------------<br><b>Total Rp ${(o.total||0).toLocaleString('id-ID')}</b>`);o.status='SELESAI';save();render();}
+function setuju(i){let key=orders[i]._key;if(!key)return;let o=orders[i];if(o.printDapur){alert('Dapur udah di-print, gak bisa 2x!');return;}let isi=typeof o.items==='string'?o.items:(o.items||[]).map(x=>`${x.qty||1}x ${x.nama||x.name}`).join('<br>');printStruk(`DAPUR - ${o.meja||''} - ${o.waktu||''}`,isi+`<br><br>Catatan: ${o.note||o.catatan||'-'}`);db.ref('orders/'+key).update({status:'DISETUJUI',printDapur:true});}
+function tolak(i){let key=orders[i]._key;if(!key)return;db.ref('orders/'+key).update({status:'DITOLAK'});}
+function printCustomer(i){let o=orders[i];let key=o._key;let isi=typeof o.items==='string'?o.items:(o.items||[]).map(x=>`${x.qty||1}x ${x.nama||x.name} - Rp ${((x.qty||1)*(x.harga||x.price||0)).toLocaleString('id-ID')}`).join('<br>');printStruk(`CUSTOMER - ${o.meja||''} - ${o.waktu||''}`,isi+`<br>----------------<br><b>Total Rp ${(o.total||0).toLocaleString('id-ID')}</b>`);if(key)db.ref('orders/'+key).update({status:'SELESAI'});}
 function printStruk(judul,isi){let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a)}a.innerHTML=`<div style="text-align:center"><b>SUPER PENYET KUDUS</b><br>${judul}<br>----------------</div><div>${isi}</div><div style="text-align:center">----------------<br>Terima kasih</div>`;window.print();}
-function pilihMeja(i,meja){if(bookings.some((b,j)=>b.meja===meja && j!==i))return alert('Meja '+meja+' sudah dikunci');bookings[i].meja=meja;save();render()}
-function kunciMeja(i){if(!bookings[i].meja)return alert('Pilih meja dulu');bookings[i].status='DIKUNCI';save();render();alert('Booking dikunci: '+bookings[i].meja)}
-function tolakBooking(i){bookings.splice(i,1);save();render()}
-function inputWA(){let n=document.getElementById('waNama');if(!n)return;let j=document.getElementById('waJam');let o=document.getElementById('waOrang');if(!n.value)return alert('Isi nama dari WA');bookings.push({nama:n.value+' (dari WA)',jam:j?j.value||'12:00':'12:00',orang:o?o.value||'6':'6',kelas:'BIASA',meja:''});save();render();alert('Booking WA dimasukkan.')}
-function tambahMenu(){let n=document.getElementById('mNama').value;let h=+document.getElementById('mHarga').value;let k=document.getElementById('mKat').value||'LAINNYA';let url=document.getElementById('mFotoUrl').value;let f=document.getElementById('mFoto').files[0];if(!n||!h)return alert('Isi nama & harga');if(f){let r=new FileReader();r.onload=function(e){menus.push({id:Date.now(),nama:n,harga:h,kat:k,img:e.target.result,show:true,desc:'Menu baru.'});save();render();alert('Menu + foto ditambah.')};r.readAsDataURL(f)}else{menus.push({id:Date.now(),nama:n,harga:h,kat:k,img:url||'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800',show:true,desc:'Menu baru.'});save();render();alert('Menu ditambah.')}}
-function editHarga(i){let h=prompt('Harga baru untuk '+menus[i].nama,menus[i].harga);if(h){menus[i].harga=+h;save();render();alert('Harga diubah.')}}
-function toggleShow(i){menus[i].show=!menus[i].show;save();render()}
-function setPromo(){promo=document.getElementById('promoText').value||promo;save();render();alert('Promo disimpan.')}
+function pilihMeja(i,meja){let b=bookings[i];if(!b||!b._key)return;if(bookings.some((x,j)=>x.meja===meja && j!==i))return alert('Meja '+meja+' sudah dikunci');db.ref('bookings/'+b._key).update({meja:meja});}
+function kunciMeja(i){let b=bookings[i];if(!b||!b._key)return;if(!b.meja)return alert('Pilih meja dulu');db.ref('bookings/'+b._key).update({status:'DIKUNCI'});alert('Booking dikunci: '+b.meja)}
+function tolakBooking(i){let b=bookings[i];if(!b||!b._key)return;db.ref('bookings/'+b._key).remove();}
+function inputWA(){alert('Booking WA udah dipindah ke tab BOOKING, input dari sana aja mas.');}
+function tambahMenu(){let n=document.getElementById('mNama').value;let h=+document.getElementById('mHarga').value;let k=document.getElementById('mKat').value||'LAINNYA';let url=document.getElementById('mFotoUrl').value;let f=document.getElementById('mFoto').files[0];if(!n||!h)return alert('Isi nama & harga');if(!fbReady){alert('Server belum disetting!');return;}let pushIt=(img)=>{db.ref('menus').push({nama:n,harga:h,kat:k,img:img,show:true,desc:'Menu baru.'});alert('Menu ditambah.');};if(f){let r=new FileReader();r.onload=function(e){pushIt(e.target.result)};r.readAsDataURL(f)}else{pushIt(url||'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800');}}
+function editHarga(i){let h=prompt('Harga baru untuk '+menus[i].nama,menus[i].harga);if(h&&menus[i]._key){db.ref('menus/'+menus[i]._key).update({harga:+h});alert('Harga diubah.');}}
+function toggleShow(i){if(!menus[i]._key)return;db.ref('menus/'+menus[i]._key).update({show:!menus[i].show});}
+function setPromo(){promo=document.getElementById('promoText').value||promo;localStorage.setItem('sp_promo',promo);if(fbReady)db.ref('promo').set(promo);render();alert('Promo disimpan.')}
 function doSearch(){let q=document.getElementById('searchInp').value.toLowerCase().trim();let list=menus.filter(m=>m.show && (m.nama.toLowerCase().includes(q)||m.kat.toLowerCase().includes(q)||(m.desc||'').toLowerCase().includes(q)));document.getElementById('feature').style.display=q?'none':'block';document.getElementById('pop').style.display=q?'none':'flex';let title=document.getElementById('semuaTitle');if(title)title.innerText=q?`Hasil untuk "${q}" (${list.length})`:'Semua Menu';document.getElementById('menus').innerHTML=list.map(m=>`<div class="card menu" onclick="openDetail(${m.id})"><img src="${m.img}"><div style="flex:1"><b>${m.nama}</b><br><span style="color:#888;font-size:12px">${m.desc||''}</span><div class="price">Rp ${m.harga.toLocaleString('id-ID')}</div></div><button class="big orange" style="width:auto;padding:10px 16px" onclick="event.stopPropagation();openDetail(${m.id})">+</button></div>`).join('')||'<p style="color:#888">Menu gak ketemu.</p>';if(q)document.getElementById('menus').scrollIntoView({behavior:'smooth'});}
-// === LOCK MEJA + PISAH LINK PER ROLE + SEMUA LOGIN KE-SAVE + AUTO UPDATE ===
-(function(){let m=new URLSearchParams(location.search).get('meja');if(m){localStorage.setItem('meja',m);}let meja=getMeja();let lb=document.getElementById('mejaLabel');if(lb){lb.innerHTML='MEJA '+meja+' (dari QR Pelayan) • KUDUS 🔒';}let no=document.getElementById('mejaNo');if(no)no.innerText=meja;let role=getRole();if(role!=='all'){let nav=document.getElementById('mainNav');if(nav)nav.style.display='none';let bn=document.getElementById('bottomNav');if(bn&&role==='customer'){let k=document.getElementById('bnavKasir');if(k)k.style.display='none';let a=document.getElementById('bnavAdmin');if(a)a.style.display='none';}if(bn&&(role==='pelayan'||role==='kasir'||role==='admin'))bn.style.display='none';let cb=document.getElementById('cartBar');if(cb&&(role!=='customer'))cb.style.display='none';currentView=role;if(role==='kasir')syncKasirLoginUI();if(role==='pelayan')syncPelayanLoginUI();if(role==='admin')syncAdminLoginUI();show(role);}else{render();}})();
-setInterval(function(){try{let baru=JSON.parse(localStorage.getItem('sp_orders')||'[]');let baruB=JSON.parse(localStorage.getItem('sp_bookings')||'[]');if(JSON.stringify(baru)!==JSON.stringify(orders)){orders=baru;}if(JSON.stringify(baruB)!==JSON.stringify(bookings)){bookings=baruB;}if(currentView==='kasir'||currentView==='pelayan'||currentView==='admin'||getRole()!=='all'){render();}}catch(e){}},3000);
+// === FIREBASE SYNC - BEDA HP TETEP MASUK ===
+function startFirebaseSync(){
+let st=document.getElementById('syncStatus');
+if(!fbReady){if(st)st.innerHTML='⚠️ Server belum disetting - isi firebaseConfig dulu, pesanan belum bisa beda HP';render();return;}
+if(st)st.innerHTML='🟢 Terhubung ke server - pesanan beda HP langsung masuk';
+db.ref('orders').on('value',snap=>{let v=snap.val()||{};orders=Object.keys(v).map(k=>({...v[k],_key:k}));render();});
+db.ref('bookings').on('value',snap=>{let v=snap.val()||{};bookings=Object.keys(v).map(k=>({...v[k],_key:k}));render();});
+db.ref('menus').on('value',snap=>{let v=snap.val();if(v){menus=Object.keys(v).map(k=>({...v[k],_key:k,id:k}));render();}});
+db.ref('promo').on('value',snap=>{if(snap.val()){promo=snap.val();render();}});
+}
+(function(){let m=new URLSearchParams(location.search).get('meja');if(m){localStorage.setItem('meja',m);}let meja=getMeja();let lb=document.getElementById('mejaLabel');if(lb){lb.innerHTML='MEJA '+meja+' (dari QR Pelayan) • KUDUS 🔒';}let no=document.getElementById('mejaNo');if(no)no.innerText=meja;let role=getRole();if(role!=='all'){let nav=document.getElementById('mainNav');if(nav)nav.style.display='none';let bn=document.getElementById('bottomNav');if(bn&&role==='customer'){let k=document.getElementById('bnavKasir');if(k)k.style.display='none';let a=document.getElementById('bnavAdmin');if(a)a.style.display='none';}if(bn&&(role==='pelayan'||role==='kasir'||role==='admin'))bn.style.display='none';let cb=document.getElementById('cartBar');if(cb&&(role!=='customer'))cb.style.display='none';currentView=role;if(role==='kasir')syncKasirLoginUI();if(role==='pelayan')syncPelayanLoginUI();if(role==='admin')syncAdminLoginUI();show(role);}else{render();}startFirebaseSync();})();
 </script></body></html>
