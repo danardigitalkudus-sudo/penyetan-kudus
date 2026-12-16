@@ -78,8 +78,6 @@ input,select{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;
 <div class="row" style="margin-top:8px"><button class="big gray" onclick="tabKasir='ditolak';render()">DITOLAK</button><button class="big green" onclick="tabKasir='selesai';render()">SELESAI</button><button class="big yellow" onclick="tabKasir='booking';render()">BOOKING</button></div>
 <div class="card hidden" id="cariNotaBox"><b>🔍 Cari Meja mau bayar:</b><input id="cariMejaNota" placeholder="Ketik nomer meja, contoh: 3" oninput="render()"><small style="color:#aaa">Ketik 3 = Meja 3 muncul paling atas</small></div>
 <div class="card"><div id="kasirList"></div></div>
-<div class="card"><h2>+ BOOKING DARI WA</h2><input id="waNama" placeholder="Nama dari WA"><input id="waJam" placeholder="Jam - contoh: 12:00"><input id="waOrang" placeholder="Jumlah Orang"><button class="big green" onclick="inputWA()">TAMBAH BOOKING WA</button></div>
-<div class="card"><h2>Print POSTECH 58mm</h2><p style="color:#aaa;font-size:13px">1 printer print 2 nota: DAPUR (gak ada harga) + CUSTOMER (ada harga).</p></div>
 </div>
 </div>
 <div id="admin" class="hidden">
@@ -161,7 +159,7 @@ function printStruk(judul,isi){let a=document.getElementById('printArea');if(!a)
 function pilihMeja(i,meja){if(bookings.some((b,j)=>b.meja===meja && j!==i))return alert('Meja '+meja+' sudah dikunci');bookings[i].meja=meja;save();render()}
 function kunciMeja(i){if(!bookings[i].meja)return alert('Pilih meja dulu');bookings[i].status='DIKUNCI';save();render();alert('Booking dikunci: '+bookings[i].meja)}
 function tolakBooking(i){bookings.splice(i,1);save();render()}
-function inputWA(){let n=document.getElementById('waNama').value;let j=document.getElementById('waJam').value;let o=document.getElementById('waOrang').value;if(!n)return alert('Isi nama dari WA');bookings.push({nama:n+' (dari WA)',jam:j||'12:00',orang:o||'6',kelas:'BIASA',meja:''});save();render();alert('Booking WA dimasukkan.')}
+function inputWA(){let n=document.getElementById('waNama');if(!n)return;let j=document.getElementById('waJam');let o=document.getElementById('waOrang');if(!n.value)return alert('Isi nama dari WA');bookings.push({nama:n.value+' (dari WA)',jam:j?j.value||'12:00':'12:00',orang:o?o.value||'6':'6',kelas:'BIASA',meja:''});save();render();alert('Booking WA dimasukkan.')}
 function tambahMenu(){let n=document.getElementById('mNama').value;let h=+document.getElementById('mHarga').value;let k=document.getElementById('mKat').value||'LAINNYA';let url=document.getElementById('mFotoUrl').value;let f=document.getElementById('mFoto').files[0];if(!n||!h)return alert('Isi nama & harga');if(f){let r=new FileReader();r.onload=function(e){menus.push({id:Date.now(),nama:n,harga:h,kat:k,img:e.target.result,show:true,desc:'Menu baru.'});save();render();alert('Menu + foto ditambah.')};r.readAsDataURL(f)}else{menus.push({id:Date.now(),nama:n,harga:h,kat:k,img:url||'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800',show:true,desc:'Menu baru.'});save();render();alert('Menu ditambah.')}}
 function editHarga(i){let h=prompt('Harga baru untuk '+menus[i].nama,menus[i].harga);if(h){menus[i].harga=+h;save();render();alert('Harga diubah.')}}
 function toggleShow(i){menus[i].show=!menus[i].show;save();render()}
