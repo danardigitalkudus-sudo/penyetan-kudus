@@ -135,18 +135,22 @@ function autoKat(nama){
 }
 function getImg(nama){
   let n=nama.toLowerCase();
-  if(n.includes('bebek')) return 'https://images.unsplash.com/photo-1544025162-d76694265947?w=800';
-  if(n.includes('ayam')) return 'https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?w=800';
-  if(n.includes('lele')) return 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800';
-  if(n.includes('mujaher')) return 'https://images.unsplash.com/photo-1535399831218-d5bd36d1a6b3?w=800';
-  if(n.includes('udang')) return 'https://images.unsplash.com/photo-1559742811-822873691df8?w=800';
-  if(n.includes('telur')) return 'https://images.unsplash.com/photo-1518569656558-1f25e69d93d7?w=800';
-  if(n.includes('tempe')) return 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=800';
-  if(n.includes('teh')) return 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=800';
-  if(n.includes('jeruk')) return 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=800';
-  if(n.includes('kopi')) return 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=800';
-  if(n.includes('sambel')) return 'https://images.unsplash.com/photo-1583258292688-d0213dc5a3a8?w=800';
+  if(n.includes('bebek')) return 'https://images.unsplash.com/photo-1603360946369-dc9bb6258143?w=800'; // bebek goreng
+  if(n.includes('ayam')) return 'https://images.unsplash.com/photo-1562967914-608f82629710?w=800'; // ayam goreng
+  if(n.includes('lele')) return 'https://images.unsplash.com/photo-1580476262798-bddd9f4b7369?w=800'; // ikan goreng
+  if(n.includes('mujaher')) return 'https://images.unsplash.com/photo-1535140728325-a4d3707eee61?w=800'; // ikan bakar
+  if(n.includes('udang')) return 'https://images.unsplash.com/photo-1559742811-822873691df8?w=800'; // udang
+  if(n.includes('telur')) return 'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=800'; // telur
+  if(n.includes('tempe')) return 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=800'; // tempe
+  if(n.includes('teh')) return 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=800'; // es teh
+  if(n.includes('jeruk')) return 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=800'; // es jeruk
+  if(n.includes('kopi')) return 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=800'; // kopi
+  if(n.includes('sambel')) return 'https://images.unsplash.com/photo-1583258292688-d0213dc5a3a8?w=800'; // sambel
+  if(n.includes('pe daging')||n.includes('ikan pe')) return 'https://images.unsplash.com/photo-1535140728325-a4d3707eee61?w=800';
+  if(n.includes('nasi putih')) return 'https://images.unsplash.com/photo-1516684732162-798a0062be99?w=800'; // nasi putih
+  if(n.includes('pop ice')||n.includes('susu')||n.includes('nutrisari')) return 'https://images.unsplash.com/photo-1553787499-6f9133860278?w=800'; // minuman
   return 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800';
+}
 }
 let defaultMenus=[
  // DENGAN NASI - dari foto Dapur Afika
