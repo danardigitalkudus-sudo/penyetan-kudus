@@ -126,7 +126,6 @@ const firebaseConfig = {
 };
 let db=null,fbReady=false;
 try{if(firebaseConfig.apiKey!=='GANTI-PUNYA-KAMU'){firebase.initializeApp(firebaseConfig);db=firebase.database();fbReady=true;}}catch(e){fbReady=false;}
-// AUTO KATEGORI: Lele ketemu Lele, Ayam ketemu Ayam
 function autoKat(nama){
   let n=nama.toLowerCase();
   if(n.includes('es teh')||n.includes('es jeruk')||n.includes('pop ice')||n.includes('susu')||n.includes('nutrisari')||n.includes('kopi')) return 'MINUMAN';
@@ -135,32 +134,28 @@ function autoKat(nama){
 }
 function getImg(nama){
   let n=nama.toLowerCase();
-  if(n.includes('bebek')) return 'https://images.unsplash.com/photo-1603360946369-dc9bb6258143?w=800'; // bebek goreng
-  if(n.includes('ayam')) return 'https://images.unsplash.com/photo-1562967914-608f82629710?w=800'; // ayam goreng
-  if(n.includes('lele')) return 'https://images.unsplash.com/photo-1580476262798-bddd9f4b7369?w=800'; // ikan goreng
-  if(n.includes('mujaher')) return 'https://images.unsplash.com/photo-1535140728325-a4d3707eee61?w=800'; // ikan bakar
-  if(n.includes('udang')) return 'https://images.unsplash.com/photo-1559742811-822873691df8?w=800'; // udang
-  if(n.includes('telur')) return 'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=800'; // telur
-  if(n.includes('tempe')) return 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=800'; // tempe
-  if(n.includes('teh')) return 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=800'; // es teh
-  if(n.includes('jeruk')) return 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=800'; // es jeruk
-  if(n.includes('kopi')) return 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=800'; // kopi
-  if(n.includes('sambel')) return 'https://images.unsplash.com/photo-1583258292688-d0213dc5a3a8?w=800'; // sambel
+  if(n.includes('bebek')) return 'https://images.unsplash.com/photo-1603360946369-dc9bb6258143?w=800';
+  if(n.includes('ayam')) return 'https://images.unsplash.com/photo-1562967914-608f82629710?w=800';
+  if(n.includes('lele')) return 'https://images.unsplash.com/photo-1580476262798-bddd9f4b7369?w=800';
+  if(n.includes('mujaher')) return 'https://images.unsplash.com/photo-1535140728325-a4d3707eee61?w=800';
+  if(n.includes('udang')) return 'https://images.unsplash.com/photo-1559742811-822873691df8?w=800';
+  if(n.includes('telur')) return 'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=800';
+  if(n.includes('tempe')) return 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=800';
+  if(n.includes('teh')) return 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=800';
+  if(n.includes('jeruk')) return 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=800';
+  if(n.includes('kopi')) return 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=800';
+  if(n.includes('sambel')) return 'https://images.unsplash.com/photo-1583258292688-d0213dc5a3a8?w=800';
   if(n.includes('pe daging')||n.includes('ikan pe')) return 'https://images.unsplash.com/photo-1535140728325-a4d3707eee61?w=800';
-  if(n.includes('nasi putih')) return 'https://images.unsplash.com/photo-1516684732162-798a0062be99?w=800'; // nasi putih
-  if(n.includes('pop ice')||n.includes('susu')||n.includes('nutrisari')) return 'https://images.unsplash.com/photo-1553787499-6f9133860278?w=800'; // minuman
+  if(n.includes('nasi putih')) return 'https://images.unsplash.com/photo-1516684732162-798a0062be99?w=800';
+  if(n.includes('pop ice')||n.includes('susu')||n.includes('nutrisari')) return 'https://images.unsplash.com/photo-1553787499-6f9133860278?w=800';
   return 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800';
 }
-}
 let defaultMenus=[
- // DENGAN NASI - dari foto Dapur Afika
  {nama:'Nasi Bebek',harga:22000},{nama:'Nasi Bebek Biasa',harga:13000},{nama:'Nasi Rica-Rica Bebek',harga:20000},{nama:'Nasi Rica-Rica Mentok',harga:22000},
  {nama:'Nasi Ayam',harga:20000},{nama:'Nasi Rica-Rica Ayam',harga:20000},{nama:'Nasi Mujaher Asap',harga:17000},{nama:'Nasi Pe Daging',harga:17000},
  {nama:'Nasi Udang',harga:15000},{nama:'Nasi Lele',harga:12000},{nama:'Nasi Telur',harga:11000},{nama:'Nasi Tempe',harga:9000},{nama:'Nasi Putih',harga:5000},
- // TANPA NASI
  {nama:'Bebek',harga:18000},{nama:'Rica-Rica Bebek',harga:18000},{nama:'Rica-Rica Mentok',harga:18000},{nama:'Ayam',harga:15000},{nama:'Rica-Rica Ayam',harga:15000},
  {nama:'Mujaher Asap',harga:13000},{nama:'Mujaher Goreng',harga:11000},{nama:'Ikan Pe Daging',harga:13000},{nama:'Udang',harga:13000},{nama:'Lele',harga:8000},{nama:'Telur',harga:7000},{nama:'Tempe',harga:5000},{nama:'Sambel',harga:3000},
- // MINUMAN
  {nama:'Es Teh / Hangat',harga:3000},{nama:'Es Teh / Hangat Jumbo',harga:4000},{nama:'Es Jeruk / Hangat',harga:4000},{nama:'Es Jeruk / Hangat Jumbo',harga:5000},
  {nama:'Pop Ice',harga:4000},{nama:'Susu',harga:4000},{nama:'Nutrisari',harga:4000},{nama:'Kopi',harga:5000},
 ].map((m,i)=>({id:i+1,nama:m.nama,harga:m.harga,kat:autoKat(m.nama),img:getImg(m.nama),show:true,desc:m.nama+' - Penyetan Kudus, sambal pedas nampol, lalapan segar.'}));
@@ -184,7 +179,6 @@ function showBooking(){document.getElementById('bookingBox').classList.remove('h
 function mejaTerisi(no){return orders.some(o=>String(o.meja||'').includes(String(no)) && o.status!=='SELESAI' && o.status!=='DITOLAK');}
 function klikMeja(no){if(mejaTerisi(no)){alert('⚠️ Meja '+no+' masih TERISI! Pesenannya masih jalan. Tunggu kasir LUNAS dulu.');return;}document.getElementById('noMeja').value=no;buatQR();}
 function bersihNama(str){return String(str||'').replace(/Pedas\s*\d+/gi,'').replace(/\s+/g,' ').trim();}
-// FILTER BARU: Lele ketemu Lele, Ayam ketemu Ayam
 function matchCat(m){
   if(filterCat==='SEMUA') return true;
   if(filterCat==='BEBEK') return m.nama.toLowerCase().includes('bebek');
@@ -195,7 +189,6 @@ function matchCat(m){
 function cariHarga(nama){
   let mm=menus.find(x=>x.nama.toLowerCase()===nama.toLowerCase());
   if(mm) return mm.harga;
-  // fallback: cari yang mirip
   let mm2=menus.find(x=>nama.toLowerCase().includes(x.nama.toLowerCase())||x.nama.toLowerCase().includes(nama.toLowerCase()));
   return mm2?mm2.harga:0;
 }
@@ -266,11 +259,9 @@ function rapiNota(str){
       let qty = m ? parseInt(m[1]) : 1;
       let nama = m ? m[2] : it;
       nama = bersihNama(nama);
-      // FIX: harga ambil dari menu beneran, bukan tebak-tebakan
       let namaBersih = nama.replace(/Sambal.*$/i,'').trim();
       let harga = cariHarga(namaBersih);
       if(harga===0){
-        // coba cari kata kunci
         let found = menus.find(x=>namaBersih.toLowerCase().includes(x.nama.toLowerCase()) || x.nama.toLowerCase().includes(namaBersih.toLowerCase()));
         if(found) harga = found.harga;
       }
@@ -332,7 +323,6 @@ db.ref('menus').on('value',snap=>{
   if(v && Object.keys(v).length>0){
     menus=Object.keys(v).map(k=>({...v[k],_key:k,id:k}));
   } else {
-    // Firebase kosong, isi pake 34 menu dari kode, terus simpen ke Firebase biar gak kosong lagi
     menus=defaultMenus;
     db.ref('menus').set(menus);
   }
