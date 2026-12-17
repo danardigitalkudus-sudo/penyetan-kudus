@@ -327,7 +327,17 @@ if(!fbReady){if(st)st.innerHTML='⚠️ Server belum disetting - isi firebaseCon
 if(st)st.innerHTML='🟢 Terhubung ke server - pesanan beda HP langsung masuk';
 db.ref('orders').on('value',snap=>{let v=snap.val()||{};orders=Object.keys(v).map(k=>({...v[k],_key:k}));render();});
 db.ref('bookings').on('value',snap=>{let v=snap.val()||{};bookings=Object.keys(v).map(k=>({...v[k],_key:k}));render();});
-db.ref('menus').on('value',snap=>{let v=snap.val();if(v){menus=Object.keys(v).map(k=>({...v[k],_key:k,id:k}));render();}});
+db.ref('menus').on('value',snap=>{
+  let v=snap.val();
+  if(v && Object.keys(v).length>0){
+    menus=Object.keys(v).map(k=>({...v[k],_key:k,id:k}));
+  } else {
+    // Firebase kosong, isi pake 34 menu dari kode, terus simpen ke Firebase biar gak kosong lagi
+    menus=defaultMenus;
+    db.ref('menus').set(menus);
+  }
+  render();
+});
 db.ref('promo').on('value',snap=>{if(snap.val()){promo=snap.val();render();}});
 }
 (function(){let m=new URLSearchParams(location.search).get('meja');if(m){localStorage.setItem('meja',m);}let meja=getMeja();let lb=document.getElementById('mejaLabel');if(lb){lb.innerHTML='MEJA '+meja+' (dari QR Pelayan) • KUDUS 🔒';}let no=document.getElementById('mejaNo');if(no)no.innerText=meja;let role=getRole();if(role!=='all'){let nav=document.getElementById('mainNav');if(nav)nav.style.display='none';let bn=document.getElementById('bottomNav');if(bn&&(role==='pelayan'||role==='kasir'||role==='admin'))bn.style.display='none';let cb=document.getElementById('cartBar');if(cb&&(role!=='customer'))cb.style.display='none';currentView=role;if(role==='kasir')syncKasirLoginUI();if(role==='pelayan')syncPelayanLoginUI();if(role==='admin')syncAdminLoginUI();show(role);}else{render();}startFirebaseSync();})();
