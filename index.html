@@ -55,6 +55,16 @@ input,select{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;
 .promoCard{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .promoCard img{width:100%;height:150px;object-fit:cover}
 .promoCard .pp{padding:12px}
+.promoMode{display:flex;gap:8px;margin-bottom:10px}
+.promoMode button{flex:1;padding:11px;border:0;border-radius:12px;font-weight:800;cursor:pointer}
+.promoMode button.on{background:#111;color:#fff}
+.promoMode button.off{background:#E5E5E5;color:#555}
+.lapMode{display:flex;gap:8px;margin:10px 0}
+.lapMode button{flex:1;padding:11px;border:0;border-radius:12px;font-weight:800;cursor:pointer}
+.lapMode button.on{background:#111;color:#fff}
+.lapMode button.off{background:#E5E5E5;color:#555}
+.lapBox{background:#111;color:#fff;border-radius:14px;padding:14px;text-align:center;margin:10px 0}
+.lapBox b{font-size:22px;color:#FACC15}
 </style></head>
 <body>
 <header><h1>🌶️ PENYETAN KUDUS</h1><h2 id="headerTitle">Mau makan apa<br>hari ini?</h2><p id="syncStatus" style="font-size:11px;color:#888;margin:4px 0 0">🔄 Menghubungkan ke server...</p></header>
@@ -177,7 +187,7 @@ let defaultMenus=[
 let menus=defaultMenus;
 let cart=[],orders=[],bookings=[];
 let promos=[];
-let bkKelas='BIASA',mode='dine',tabKasir='pesanan',filterCat='SEMUA',tabAdmin='menu';
+let bkKelas='BIASA',mode='dine',tabKasir='pesanan',filterCat='SEMUA',tabAdmin='menu',promoMode='menu',lapMode='harian',lapTanggal=new Date().toISOString().slice(0,10);
 let sel={id:null,sambal:'Ijo',pedas:0,nasi:'Putih',qty:1};
 let promo='';
 let dapurShowHarga=localStorage.getItem('sp_dapur_harga')==='1';
@@ -210,25 +220,61 @@ function cariHarga(nama){
   return mm2?mm2.harga:0;
 }
 function toggleDapurHarga(){dapurShowHarga=!dapurShowHarga;localStorage.setItem('sp_dapur_harga',dapurShowHarga?'1':'0');if(fbReady)db.ref('dapurShowHarga').set(dapurShowHarga);render();alert(dapurShowHarga?'Dapur sekarang BISA liat harga':'Dapur sekarang GAK BISA liat harga - Aman');}
-function tambahPromo(){
-  let menuSel=document.getElementById('promoMenu');let txt=document.getElementById('promoText');
+function tambahPromoMenu(){
+  let menuSel=document.getElementById('promoMenu');let txt=document.getElementById('promoTextMenu');
   if(!menuSel||!txt)return;
   let menuNama=menuSel.value;let t=txt.value.trim();
   if(!menuNama)return alert('Pilih menu dulu');
   if(!t)return alert('Tulis promo dulu - contoh: DISKON 10%');
   if(!fbReady){alert('Server belum disetting!');return;}
   let m=menus.find(x=>x.nama===menuNama);
-  let imgDefault=m?m.img:'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800';
-  let f=document.getElementById('promoFoto')?document.getElementById('promoFoto').files[0]:null;
-  let url=document.getElementById('promoFotoUrl')?document.getElementById('promoFotoUrl').value.trim():'';
-  let pushIt=(img)=>{db.ref('promos').push({menu:menuNama,text:t,img:img,show:true});txt.value='';if(document.getElementById('promoFotoUrl'))document.getElementById('promoFotoUrl').value='';alert('Promo ditambah - '+menuNama+' - '+t);};
+  let img=m?m.img:'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800';
+  db.ref('promos').push({type:'menu',menu:menuNama,text:t,img:img,show:true});
+  txt.value='';alert('Promo menu ditambah - '+menuNama+' - '+t);
+}
+function tambahPromoBaru(){
+  let txt=document.getElementById('promoTextBaru');
+  if(!txt)return;
+  let t=txt.value.trim();
+  if(!t)return alert('Tulis promo dulu - contoh: GRAND OPENING DISKON 20%');
+  if(!fbReady){alert('Server belum disetting!');return;}
+  let f=document.getElementById('promoFotoBaru')?document.getElementById('promoFotoBaru').files[0]:null;
+  let url=document.getElementById('promoFotoUrlBaru')?document.getElementById('promoFotoUrlBaru').value.trim():'';
+  if(!f && !url)return alert('Pilih foto promo dulu - promo baru harus pake foto');
+  let pushIt=(img)=>{db.ref('promos').push({type:'baru',menu:'',text:t,img:img,show:true});txt.value='';if(document.getElementById('promoFotoUrlBaru'))document.getElementById('promoFotoUrlBaru').value='';alert('Promo baru ditambah - '+t);};
   if(f){let r=new FileReader();r.onload=function(e){pushIt(e.target.result)};r.readAsDataURL(f)}
-  else if(url){pushIt(url)}
-  else{pushIt(imgDefault)}
+  else{pushIt(url)}
 }
 function togglePromo(i){if(!promos[i]||!promos[i]._key)return;db.ref('promos/'+promos[i]._key).update({show:!promos[i].show});}
-function hapusPromo(i){if(!promos[i]||!promos[i]._key)return;if(!confirm('Hapus promo ini? "'+(promos[i].menu||'')+' - '+promos[i].text+'"'))return;db.ref('promos/'+promos[i]._key).remove();}
-function setPromo(){tambahPromo();}
+function hapusPromo(i){if(!promos[i]||!promos[i]._key)return;if(!confirm('Hapus promo ini? "'+(promos[i].menu?promos[i].menu+' - ':'')+promos[i].text+'"'))return;db.ref('promos/'+promos[i]._key).remove();}
+function setPromo(){tambahPromoMenu();}
+function getTanggalOrder(o){
+  if(o.tanggal) return o.tanggal;
+  if(o.tgl) return o.tgl;
+  if(o.createdAt) return new Date(o.createdAt).toISOString().slice(0,10);
+  return new Date().toISOString().slice(0,10);
+}
+function hitungLaporan(){
+  let tgl=lapTanggal||new Date().toISOString().slice(0,10);
+  let y=tgl.slice(0,4), ym=tgl.slice(0,7);
+  let filtered=[];
+  let label='';
+  if(lapMode==='harian'){filtered=orders.filter(o=>getTanggalOrder(o)===tgl);label='Harian - '+tgl;}
+  else if(lapMode==='bulanan'){filtered=orders.filter(o=>getTanggalOrder(o).slice(0,7)===ym);let namaBulan=new Date(tgl+'T00:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});label='Bulanan - '+namaBulan;}
+  else{filtered=orders.filter(o=>getTanggalOrder(o).slice(0,4)===y);label='Tahunan - '+y;}
+  let selesai=filtered.filter(o=>o.status==='SELESAI');
+  let totalAll=filtered.reduce((s,o)=>s+(o.total||0),0);
+  let totalSelesai=selesai.reduce((s,o)=>s+(o.total||0),0);
+  return {filtered,selesai,totalAll,totalSelesai,label};
+}
+function renderLaporan(){
+  let r=hitungLaporan();
+  let html=`<div class="adminCard"><h2 style="color:#111">📅 Pilih Tanggal</h2><input type="date" id="lapTanggalInput" value="${lapTanggal}" onchange="lapTanggal=this.value;render()"><p style="font-size:12px;color:#888">Pilih tanggal di kalender, terus pilih mau liat Harian / Bulanan / Tahunan.</p><div class="lapMode"><button class="${lapMode==='harian'?'on':'off'}" onclick="lapMode='harian';render()">📅 HARIAN</button><button class="${lapMode==='bulanan'?'on':'off'}" onclick="lapMode='bulanan';render()">📆 BULANAN</button><button class="${lapMode==='tahunan'?'on':'off'}" onclick="lapMode='tahunan';render()">📊 TAHUNAN</button></div><div class="lapBox"><div style="font-size:13px;color:#ccc">${r.label}</div><div style="margin:6px 0"><b>Total Omset: Rp ${r.totalSelesai.toLocaleString('id-ID')}</b></div><div style="font-size:13px;color:#ccc">${r.selesai.length} pesanan LUNAS dari ${r.filtered.length} pesanan total • Booking: ${bookings.length}</div><div style="font-size:12px;color:#888;margin-top:4px">Total semua (termasuk belum lunas): Rp ${r.totalAll.toLocaleString('id-ID')}</div></div><h3 style="color:#111;margin:10px 0 6px">🧾 Detail Pesanan (${r.filtered.length})</h3>`;
+  if(!r.filtered.length){html+='<p style="color:#888">Belum ada pesanan di periode ini.</p>';}
+  else{html+=r.filtered.slice().reverse().map(o=>`<div style="background:#F6F6F6;border-radius:12px;padding:10px;margin-bottom:8px"><b style="color:#111">${o.meja||''} - ${o.status||''}</b><br><span style="color:#555;font-size:13px">${getTanggalOrder(o)} • ${o.waktu||''} • ${bersihNama(o.items||'')}</span><br><b style="color:#FF6B00">Rp ${(o.total||0).toLocaleString('id-ID')}</b></div>`).join('');}
+  html+='</div>';
+  return html;
+}
 function renderAdmin(){
   let el=document.getElementById('adminTabContent');if(!el)return;
   ['menu','dapur','promo','laporan'].forEach(t=>{let b=document.getElementById('tabBtn-'+t);if(b)b.classList.toggle('on',tabAdmin===t)});
@@ -239,12 +285,14 @@ function renderAdmin(){
     el.innerHTML=`<div class="adminCard"><h2 style="color:#111">🖨️ PRINT DAPUR</h2><p style="color:#111">${dapurShowHarga?'Status: ON - Dapur BISA liat harga':'Status: OFF - Dapur GAK liat harga (Aman)'}</p><button class="${dapurShowHarga?'big red':'big yellow'}" onclick="toggleDapurHarga()">${dapurShowHarga?'GANTI JADI OFF - SEMBUNYIKAN HARGA':'GANTI JADI ON - LIHAT HARGA'}</button><p style="font-size:12px;color:#888">OFF = dapur cuma liat nama menu. ON = dapur bisa liat harga.</p></div>`;
   } else if(tabAdmin==='promo'){
     let opts=menus.map(m=>`<option value="${m.nama}">${m.nama} - Rp ${m.harga.toLocaleString('id-ID')}</option>`).join('');
-    el.innerHTML=`<div class="adminCard"><h2 style="color:#111">🎉 Tambah Promo - Pake Foto</h2><p style="font-size:12px;color:#555">1. Pilih menu yang lagi promo:</p><select id="promoMenu">${opts}</select><p style="font-size:12px;color:#555">2. Tulis promonya:</p><input id="promoText" placeholder="Contoh: DISKON 10% / BELI 1 GRATIS 1 / HARGA SPESIAL"><p style="font-size:12px;color:#555">3. Foto promo (opsional - kalo kosong, pake foto menu otomatis):</p><input id="promoFoto" type="file" accept="image/*"><input id="promoFotoUrl" placeholder="Atau tempel link foto baru"><button class="big yellow" onclick="tambahPromo()">TAMBAH PROMO</button></div><h2 style="color:#111;margin:10px 0 8px">📋 Daftar Promo (${promos.length})</h2><div id="promoList"></div>`;
+    let formMenu=`<div class="adminCard"><h2 style="color:#111">🍽️ Promo Menu - Foto Otomatis</h2><p style="font-size:12px;color:#555">Pilih menu, fotonya otomatis kepilih, gak usah isi foto lagi.</p><p style="font-size:12px;color:#555">1. Pilih menu yang lagi promo:</p><select id="promoMenu">${opts}</select><p style="font-size:12px;color:#555">2. Tulis promonya:</p><input id="promoTextMenu" placeholder="Contoh: DISKON 10% / BELI 1 GRATIS 1"><button class="big yellow" onclick="tambahPromoMenu()">TAMBAH PROMO MENU</button></div>`;
+    let formBaru=`<div class="adminCard"><h2 style="color:#111">✨ Promo Baru - Foto + Tulisan</h2><p style="font-size:12px;color:#555">Buat promo baru yang bukan menu, misal Grand Opening, Lebaran, dll. Harus pake foto.</p><p style="font-size:12px;color:#555">1. Pilih foto promo:</p><input id="promoFotoBaru" type="file" accept="image/*"><input id="promoFotoUrlBaru" placeholder="Atau tempel link foto"><p style="font-size:12px;color:#555">2. Tulis promonya:</p><input id="promoTextBaru" placeholder="Contoh: GRAND OPENING DISKON 20% SEMUA MENU"><button class="big orange" onclick="tambahPromoBaru()">TAMBAH PROMO BARU</button></div>`;
+    el.innerHTML=`<div class="promoMode"><button class="${promoMode==='menu'?'on':'off'}" onclick="promoMode='menu';render()">🍽️ PROMO MENU</button><button class="${promoMode==='baru'?'on':'off'}" onclick="promoMode='baru';render()">✨ PROMO BARU</button></div>${promoMode==='menu'?formMenu:formBaru}<h2 style="color:#111;margin:10px 0 8px">📋 Daftar Promo (${promos.length})</h2><div id="promoList"></div>`;
     let pl=document.getElementById('promoList');
-    if(!promos.length){pl.innerHTML='<p style="color:#888">Belum ada promo. Pilih menu di atas, tulis promo, pencet TAMBAH PROMO.</p>';}
-    else{pl.innerHTML=promos.map((p,i)=>`<div class="promoCard"><img src="${p.img||''}" onerror="this.src='https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800'"><div class="pp"><span style="background:#D92B1F;color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800">🎉 ${p.text||''}</span><br><b style="color:#111;font-size:16px">${p.menu||''}</b><br><span style="color:#888;font-size:12px">${p.show?'✅ TAMPIL di customer':'⛔ DISEMBUNYIKAN'}</span><div class="row" style="margin-top:10px"><button style="padding:10px;border:0;border-radius:10px;background:#E5E5E5;font-weight:800;cursor:pointer" onclick="togglePromo(${i})">${p.show?'SEMBUNYIKAN':'TAMPILKAN'}</button><button style="padding:10px;border:0;border-radius:10px;background:#D92B1F;color:#fff;font-weight:800;cursor:pointer" onclick="hapusPromo(${i})">HAPUS</button></div></div></div>`).join('');}
+    if(!promos.length){pl.innerHTML='<p style="color:#888">Belum ada promo. Pilih PROMO MENU atau PROMO BARU di atas.</p>';}
+    else{pl.innerHTML=promos.map((p,i)=>`<div class="promoCard"><img src="${p.img||''}" onerror="this.src='https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800'"><div class="pp"><span style="background:#D92B1F;color:#fff;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800">🎉 ${p.text||''}</span><br><b style="color:#111;font-size:16px">${p.type==='baru'?'✨ Promo Baru':(p.menu||'')}</b><br><span style="color:#888;font-size:12px">${p.show?'✅ TAMPIL di customer':'⛔ DISEMBUNYIKAN'}</span><div class="row" style="margin-top:10px"><button style="padding:10px;border:0;border-radius:10px;background:#E5E5E5;font-weight:800;cursor:pointer" onclick="togglePromo(${i})">${p.show?'SEMBUNYIKAN':'TAMPILKAN'}</button><button style="padding:10px;border:0;border-radius:10px;background:#D92B1F;color:#fff;font-weight:800;cursor:pointer" onclick="hapusPromo(${i})">HAPUS</button></div></div></div>`).join('');}
   } else {
-    el.innerHTML=`<div class="adminCard"><h2 style="color:#111">📊 Laporan Hari Ini</h2><div style="color:#111">Hari ini: ${orders.length} pesanan, Total Rp ${orders.reduce((s,o)=>s+(o.total||0),0).toLocaleString('id-ID')}. Booking: ${bookings.length}.</div><div style="margin-top:10px"><b style="color:#111">Promo Aktif:</b><br>${promos.filter(p=>p.show).map(p=>`• ${p.menu} - ${p.text}`).join('<br>')||'<span style="color:#888">Tidak ada promo aktif</span>'}</div></div>`;
+    el.innerHTML=renderLaporan();
   }
 }
 function render(){
@@ -262,7 +310,7 @@ let elMy=document.getElementById('myOrders');if(elMy)elMy.innerHTML=my.length?my
 let badge=document.getElementById('cartBadge');if(badge){let n=cart.reduce((s,c)=>s+c.qty,0);badge.style.display=n?'inline-block':'none';badge.innerText=n;}
 document.getElementById('cartList').innerHTML=cart.length?cart.map((c,i)=>`${c.qty}x ${c.nama} ${c.sambal!=='-'?'Sambal '+c.sambal+' Nasi '+c.nasi:''} - Rp ${(c.harga*c.qty).toLocaleString('id-ID')} <span style="color:#FF6B00;cursor:pointer" onclick="cart.splice(${i},1);render()">[x]</span>`).join('<br>'):'Belum ada pesanan';
 document.getElementById('subTotal').innerText='Rp '+total.toLocaleString('id-ID');document.getElementById('grandTotal').innerText='Rp '+total.toLocaleString('id-ID');document.getElementById('cartTotal').innerText='Total: Rp '+total.toLocaleString('id-ID');
-let pb=document.getElementById('promoBanner');if(pb){let aktif=promos.filter(p=>p.show);pb.innerHTML=aktif.length?`<div style="display:flex;gap:10px;overflow-x:auto;padding:6px 0">${aktif.map(p=>`<div style="flex-shrink:0;width:260px;background:#1F1F1F;border-radius:18px;overflow:hidden;cursor:pointer" onclick="openDetailByName('${p.menu}')"><img src="${p.img}" style="width:100%;height:110px;object-fit:cover"><div style="padding:10px"><span style="background:#D92B1F;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:800">🎉 ${p.text}</span><br><b style="font-size:14px">${p.menu}</b></div></div>`).join('')}</div>`:'<p style="color:#888;font-size:13px">Belum ada promo aktif.</p>';}
+let pb=document.getElementById('promoBanner');if(pb){let aktif=promos.filter(p=>p.show);pb.innerHTML=aktif.length?`<div style="display:flex;gap:10px;overflow-x:auto;padding:6px 0">${aktif.map(p=>`<div style="flex-shrink:0;width:260px;background:#1F1F1F;border-radius:18px;overflow:hidden;cursor:pointer" onclick="${p.type==='baru'?'':'openDetailByName(\''+p.menu+'\')'}"><img src="${p.img}" style="width:100%;height:110px;object-fit:cover"><div style="padding:10px"><span style="background:#D92B1F;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:800">🎉 ${p.text}</span><br><b style="font-size:14px">${p.type==='baru'?'✨ Promo Baru':p.menu}</b></div></div>`).join('')}</div>`:'<p style="color:#888;font-size:13px">Belum ada promo aktif.</p>';}
 let cariMejaPel=document.getElementById('cariMejaPelayan')?document.getElementById('cariMejaPelayan').value.trim():'';
 let grid=document.getElementById('mejaGrid');if(grid){let arr=[];for(let n=1;n<=20;n++){if(cariMejaPel && !String(n).includes(cariMejaPel))continue;let isi=mejaTerisi(n);arr.push(`<button class="mejaBtn" style="background:${isi?'#D92B1F':'#16A34A'};color:#fff" onclick="klikMeja(${n})">${isi?'🔴':'🟢'} MEJA ${n}<br><span style="font-size:11px">${isi?'TERISI':'KOSONG'}</span></button>`);}grid.innerHTML=arr.join('')||'Meja tidak ketemu';}
 let cariNota=(document.getElementById('cariMejaNota')?document.getElementById('cariMejaNota').value:'').trim().toLowerCase();
@@ -295,7 +343,8 @@ function doCheckout(){
     db.ref('orders/'+lama._key).update({items:itemsBaru,total:totalBaru,status:'BARU - TAMBAH PESANAN',tambahTerakhir:items});
     cart=[];closeCart();render();alert('Tambahan dikirim, dapur nanti cuma print tambahannya aja ✅');scrollKe('pesanan');return;
   }
-  let newOrder={meja:mejaTxt,items,total,status:'BARU - MENUNGGU KASIR',waktu:new Date().toLocaleTimeString('id-ID'),tambahTerakhir:items};
+  let tglNow=new Date().toISOString().slice(0,10);
+  let newOrder={meja:mejaTxt,items,total,status:'BARU - MENUNGGU KASIR',waktu:new Date().toLocaleTimeString('id-ID'),tanggal:tglNow,tambahTerakhir:items};
   db.ref('orders').push(newOrder);cart=[];closeCart();render();alert('Pesanan dikirim ke KASIR.');scrollKe('pesanan');
 }
 function checkout(){openCart()}
@@ -389,7 +438,7 @@ db.ref('menus').on('value',snap=>{
   }
   render();
 });
-db.ref('promos').on('value',snap=>{let v=snap.val()||{};promos=Object.keys(v).map(k=>({...v[k],_key:k}));promo=promos.filter(p=>p.show).map(p=>(p.menu||'')+' - '+(p.text||'')).join(' | ');render();});
+db.ref('promos').on('value',snap=>{let v=snap.val()||{};promos=Object.keys(v).map(k=>({...v[k],_key:k}));promo=promos.filter(p=>p.show).map(p=>((p.menu?p.menu+' - ':'')+(p.text||''))).join(' | ');render();});
 db.ref('dapurShowHarga').on('value',snap=>{if(snap.val()!==null){dapurShowHarga=snap.val()===true;localStorage.setItem('sp_dapur_harga',dapurShowHarga?'1':'0');render();}});
 }
 (function(){let m=new URLSearchParams(location.search).get('meja');if(m){localStorage.setItem('meja',m);}let meja=getMeja();let lb=document.getElementById('mejaLabel');if(lb){lb.innerHTML='MEJA '+meja+' (dari QR Pelayan) • KUDUS 🔒';}let no=document.getElementById('mejaNo');if(no)no.innerText=meja;let role=getRole();if(role!=='all'){let nav=document.getElementById('mainNav');if(nav)nav.style.display='none';let bn=document.getElementById('bottomNav');if(bn&&(role==='pelayan'||role==='kasir'||role==='admin'))bn.style.display='none';let cb=document.getElementById('cartBar');if(cb&&(role!=='customer'))cb.style.display='none';currentView=role;if(role==='kasir')syncKasirLoginUI();if(role==='pelayan')syncPelayanLoginUI();if(role==='admin')syncAdminLoginUI();show(role);}else{render();}startFirebaseSync();})();
