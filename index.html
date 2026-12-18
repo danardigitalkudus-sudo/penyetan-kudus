@@ -44,7 +44,6 @@ input,select{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;
 .mejaGrid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
 .mejaBtn{padding:14px 4px;border-radius:14px;border:0;font-weight:900;font-size:13px;cursor:pointer}
 .print-area{display:none}
-/* HANYA TAMBAHAN TAMPILAN ADMIN - FUNGSI TIDAK DIUBAH */
 .adminWrap{background:#F6F6F6;color:#111;border-radius:20px;padding:12px}
 .adminTab{display:flex;gap:8px;overflow-x:auto;padding:6px 0;scrollbar-width:none}
 .adminTab button{flex-shrink:0;padding:10px 14px;border:0;border-radius:999px;background:#E5E5E5;color:#555;font-weight:800;font-size:12px;cursor:pointer}
@@ -53,6 +52,7 @@ input,select{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;
 .adminCard input{background:#F0F0F0;color:#111}
 .adminMenuRow{display:flex;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:10px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
 .adminMenuRow img{width:64px;height:64px;object-fit:cover;border-radius:12px;flex-shrink:0}
+.promoRow{display:flex;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
 </style></head>
 <body>
 <header><h1>🌶️ PENYETAN KUDUS</h1><h2 id="headerTitle">Mau makan apa<br>hari ini?</h2><p id="syncStatus" style="font-size:11px;color:#888;margin:4px 0 0">🔄 Menghubungkan ke server...</p></header>
@@ -173,9 +173,10 @@ let defaultMenus=[
 ].map((m,i)=>({id:i+1,nama:m.nama,harga:m.harga,kat:autoKat(m.nama),img:getImg(m.nama),show:true,desc:m.nama+' - Penyetan Kudus, sambal pedas nampol, lalapan segar.'}));
 let menus=defaultMenus;
 let cart=[],orders=[],bookings=[];
+let promos=[];
 let bkKelas='BIASA',mode='dine',tabKasir='pesanan',filterCat='SEMUA',tabAdmin='menu';
 let sel={id:null,sambal:'Ijo',pedas:0,nasi:'Putih',qty:1};
-let promo=localStorage.getItem('sp_promo')||'PROMO: PENYETAN KUDUS - PEDESNYA NAMPOL';
+let promo='';
 let dapurShowHarga=localStorage.getItem('sp_dapur_harga')==='1';
 let kasirLogin=localStorage.getItem('sp_kasir_login')==='1',pelayanLogin=localStorage.getItem('sp_pelayan_login')==='1',adminLogin=localStorage.getItem('sp_admin_login')==='1',currentView='customer';
 function getMeja(){return new URLSearchParams(location.search).get('meja')||localStorage.getItem('meja')||'5'}
@@ -206,6 +207,10 @@ function cariHarga(nama){
   return mm2?mm2.harga:0;
 }
 function toggleDapurHarga(){dapurShowHarga=!dapurShowHarga;localStorage.setItem('sp_dapur_harga',dapurShowHarga?'1':'0');if(fbReady)db.ref('dapurShowHarga').set(dapurShowHarga);render();alert(dapurShowHarga?'Dapur sekarang BISA liat harga':'Dapur sekarang GAK BISA liat harga - Aman');}
+function tambahPromo(){let v=document.getElementById('promoText');if(!v)return;let t=v.value.trim();if(!t)return alert('Tulis promo dulu');if(!fbReady){alert('Server belum disetting!');return;}db.ref('promos').push({text:t,show:true});v.value='';alert('Promo ditambah.');}
+function togglePromo(i){if(!promos[i]||!promos[i]._key)return;db.ref('promos/'+promos[i]._key).update({show:!promos[i].show});}
+function hapusPromo(i){if(!promos[i]||!promos[i]._key)return;if(!confirm('Hapus promo ini? "'+promos[i].text+'"'))return;db.ref('promos/'+promos[i]._key).remove();}
+function setPromo(){tambahPromo();}
 function renderAdmin(){
   let el=document.getElementById('adminTabContent');if(!el)return;
   ['menu','dapur','promo','laporan'].forEach(t=>{let b=document.getElementById('tabBtn-'+t);if(b)b.classList.toggle('on',tabAdmin===t)});
@@ -215,9 +220,12 @@ function renderAdmin(){
   } else if(tabAdmin==='dapur'){
     el.innerHTML=`<div class="adminCard"><h2 style="color:#111">🖨️ PRINT DAPUR</h2><p style="color:#111">${dapurShowHarga?'Status: ON - Dapur BISA liat harga':'Status: OFF - Dapur GAK liat harga (Aman)'}</p><button class="${dapurShowHarga?'big red':'big yellow'}" onclick="toggleDapurHarga()">${dapurShowHarga?'GANTI JADI OFF - SEMBUNYIKAN HARGA':'GANTI JADI ON - LIHAT HARGA'}</button><p style="font-size:12px;color:#888">OFF = dapur cuma liat nama menu. ON = dapur bisa liat harga.</p></div>`;
   } else if(tabAdmin==='promo'){
-    el.innerHTML=`<div class="adminCard"><h2 style="color:#111">🎉 Promo</h2><input id="promoText" placeholder="Tulis Promo" value="${promo}"><button class="big yellow" onclick="setPromo()">SIMPAN PROMO</button><p style="color:#111">${promo}</p></div>`;
+    el.innerHTML=`<div class="adminCard"><h2 style="color:#111">🎉 Tambah Promo</h2><input id="promoText" placeholder="Tulis Promo - contoh: DISKON 10% Semua Bebek"><button class="big yellow" onclick="tambahPromo()">TAMBAH PROMO</button><p style="font-size:12px;color:#888">Promo yang TAMPIL bakal muncul di laporan, yang DISEMBUNYIKAN gak muncul.</p></div><h2 style="color:#111;margin:10px 0 8px">📋 Daftar Promo (${promos.length})</h2><div id="promoList"></div>`;
+    let pl=document.getElementById('promoList');
+    if(!promos.length){pl.innerHTML='<p style="color:#888">Belum ada promo. Promo lama sudah dikosongin, silakan tambah promo baru di atas.</p>';}
+    else{pl.innerHTML=promos.map((p,i)=>`<div class="promoRow"><div style="font-size:24px">🎉</div><div style="flex:1"><b style="color:#111">${p.text}</b><br><span style="color:#888;font-size:12px">${p.show?'✅ TAMPIL':'⛔ DISEMBUNYIKAN'}</span></div><div style="display:flex;flex-direction:column;gap:6px"><button style="padding:8px 12px;border:0;border-radius:10px;background:#E5E5E5;font-weight:800;cursor:pointer" onclick="togglePromo(${i})">${p.show?'SEMBUNYIKAN':'TAMPILKAN'}</button><button style="padding:8px 12px;border:0;border-radius:10px;background:#D92B1F;color:#fff;font-weight:800;cursor:pointer" onclick="hapusPromo(${i})">HAPUS</button></div></div>`).join('');}
   } else {
-    el.innerHTML=`<div class="adminCard"><h2 style="color:#111">📊 Laporan Hari Ini</h2><div style="color:#111">Hari ini: ${orders.length} pesanan, Total Rp ${orders.reduce((s,o)=>s+(o.total||0),0).toLocaleString('id-ID')}. Booking: ${bookings.length}.</div></div>`;
+    el.innerHTML=`<div class="adminCard"><h2 style="color:#111">📊 Laporan Hari Ini</h2><div style="color:#111">Hari ini: ${orders.length} pesanan, Total Rp ${orders.reduce((s,o)=>s+(o.total||0),0).toLocaleString('id-ID')}. Booking: ${bookings.length}.</div><div style="margin-top:10px"><b style="color:#111">Promo Aktif:</b><br>${promos.filter(p=>p.show).map(p=>`• ${p.text}`).join('<br>')||'<span style="color:#888">Tidak ada promo aktif</span>'}</div></div>`;
   }
 }
 function render(){
@@ -343,7 +351,6 @@ function inputWA(){alert('Booking WA udah dipindah ke tab BOOKING, input dari sa
 function tambahMenu(){let n=document.getElementById('mNama').value;let h=+document.getElementById('mHarga').value;let k=document.getElementById('mKat').value||'LAINNYA';let url=document.getElementById('mFotoUrl').value;let f=document.getElementById('mFoto').files[0];if(!n||!h)return alert('Isi nama & harga');if(!fbReady){alert('Server belum disetting!');return;}let pushIt=(img)=>{db.ref('menus').push({nama:n,harga:h,kat:k,img:img,show:true,desc:'Menu baru.'});alert('Menu ditambah.');};if(f){let r=new FileReader();r.onload=function(e){pushIt(e.target.result)};r.readAsDataURL(f)}else{pushIt(url||'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800');}}
 function editHarga(i){let h=prompt('Harga baru untuk '+menus[i].nama,menus[i].harga);if(h&&menus[i]._key){db.ref('menus/'+menus[i]._key).update({harga:+h});alert('Harga diubah.');}}
 function toggleShow(i){if(!menus[i]._key)return;db.ref('menus/'+menus[i]._key).update({show:!menus[i].show});}
-function setPromo(){promo=document.getElementById('promoText').value||promo;localStorage.setItem('sp_promo',promo);if(fbReady)db.ref('promo').set(promo);render();alert('Promo disimpan.')}
 function doSearch(){let q=document.getElementById('searchInp').value.toLowerCase().trim();let list=menus.filter(m=>m.show && (m.nama.toLowerCase().includes(q)||m.kat.toLowerCase().includes(q)||(m.desc||'').toLowerCase().includes(q)));document.getElementById('feature').style.display=q?'none':'block';document.getElementById('pop').style.display=q?'none':'flex';let title=document.getElementById('semuaTitle');if(title)title.innerText=q?`Hasil untuk "${q}" (${list.length})`:'Semua Menu';document.getElementById('menus').innerHTML=list.map(m=>`<div class="card menu" onclick="openDetail('${m.id}')"><img src="${m.img}"><div style="flex:1"><b>${m.nama}</b><br><span style="color:#888;font-size:12px">${m.desc||''}</span><div class="price">Rp ${m.harga.toLocaleString('id-ID')}</div></div><button class="big orange" style="width:auto;padding:10px 16px" onclick="event.stopPropagation();openDetail('${m.id}')">+</button></div>`).join('')||'<p style="color:#888">Menu gak ketemu.</p>';if(q)document.getElementById('menus').scrollIntoView({behavior:'smooth'});}
 function startFirebaseSync(){
 let st=document.getElementById('syncStatus');
@@ -361,7 +368,7 @@ db.ref('menus').on('value',snap=>{
   }
   render();
 });
-db.ref('promo').on('value',snap=>{if(snap.val()){promo=snap.val();render();}});
+db.ref('promos').on('value',snap=>{let v=snap.val()||{};promos=Object.keys(v).map(k=>({...v[k],_key:k}));promo=promos.filter(p=>p.show).map(p=>p.text).join(' | ');render();});
 db.ref('dapurShowHarga').on('value',snap=>{if(snap.val()!==null){dapurShowHarga=snap.val()===true;localStorage.setItem('sp_dapur_harga',dapurShowHarga?'1':'0');render();}});
 }
 (function(){let m=new URLSearchParams(location.search).get('meja');if(m){localStorage.setItem('meja',m);}let meja=getMeja();let lb=document.getElementById('mejaLabel');if(lb){lb.innerHTML='MEJA '+meja+' (dari QR Pelayan) • KUDUS 🔒';}let no=document.getElementById('mejaNo');if(no)no.innerText=meja;let role=getRole();if(role!=='all'){let nav=document.getElementById('mainNav');if(nav)nav.style.display='none';let bn=document.getElementById('bottomNav');if(bn&&(role==='pelayan'||role==='kasir'||role==='admin'))bn.style.display='none';let cb=document.getElementById('cartBar');if(cb&&(role!=='customer'))cb.style.display='none';currentView=role;if(role==='kasir')syncKasirLoginUI();if(role==='pelayan')syncPelayanLoginUI();if(role==='admin')syncAdminLoginUI();show(role);}else{render();}startFirebaseSync();})();
