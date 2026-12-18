@@ -44,6 +44,15 @@ input,select{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;
 .mejaGrid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
 .mejaBtn{padding:14px 4px;border-radius:14px;border:0;font-weight:900;font-size:13px;cursor:pointer}
 .print-area{display:none}
+/* HANYA TAMBAHAN TAMPILAN ADMIN - FUNGSI TIDAK DIUBAH */
+.adminWrap{background:#F6F6F6;color:#111;border-radius:20px;padding:12px}
+.adminTab{display:flex;gap:8px;overflow-x:auto;padding:6px 0;scrollbar-width:none}
+.adminTab button{flex-shrink:0;padding:10px 14px;border:0;border-radius:999px;background:#E5E5E5;color:#555;font-weight:800;font-size:12px;cursor:pointer}
+.adminTab button.on{background:#111;color:#fff}
+.adminCard{background:#fff;border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.adminCard input{background:#F0F0F0;color:#111}
+.adminMenuRow{display:flex;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:10px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.adminMenuRow img{width:64px;height:64px;object-fit:cover;border-radius:12px;flex-shrink:0}
 </style></head>
 <body>
 <header><h1>🌶️ PENYETAN KUDUS</h1><h2 id="headerTitle">Mau makan apa<br>hari ini?</h2><p id="syncStatus" style="font-size:11px;color:#888;margin:4px 0 0">🔄 Menghubungkan ke server...</p></header>
@@ -97,14 +106,17 @@ input,select{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;
 <div id="admin" class="hidden">
 <div class="card" id="adminLoginBox"><h2>⚙️ ADMIN</h2><input id="pwAdmin" type="password" placeholder="Password Admin"><button class="big red" onclick="login('admin')">MASUK</button></div>
 <div id="adminIn" class="hidden">
-<div class="card"><h2>Tambah Menu</h2><input id="mNama" placeholder="Nama Menu"><input id="mHarga" type="number" placeholder="Harga"><input id="mKat" placeholder="Kategori - DENGAN NASI / TANPA NASI / MINUMAN">
-<p style="color:#aaa;font-size:13px;margin:8px 0 2px">Foto Menu (pilih salah satu):</p>
-<input id="mFoto" type="file" accept="image/*" style="background:#2A2A2A;color:#fff">
-<input id="mFotoUrl" placeholder="Atau tempel link foto - contoh: https://...">
-<button class="big orange" style="margin-top:10px" onclick="tambahMenu()">TAMBAH MENU</button></div>
-<div class="card"><h2>Daftar Menu</h2><div id="adminList"></div></div>
-<div class="card"><h2>Promo</h2><input id="promoText" placeholder="Tulis Promo"><button class="big yellow" onclick="setPromo()">SIMPAN PROMO</button><p id="promoOut"></p></div>
-<div class="card"><h2>Laporan Hari Ini</h2><div id="laporan"></div></div>
+<div class="adminWrap">
+<h2 style="color:#111;margin:6px 0">⚙️ ADMIN - PENYETAN KUDUS</h2>
+<p style="font-size:13px;color:#555">Mode Terang - gampang dibaca siang hari</p>
+<div class="adminTab">
+<button id="tabBtn-menu" class="on" onclick="tabAdmin='menu';render()">🍽️ MENU</button>
+<button id="tabBtn-dapur" onclick="tabAdmin='dapur';render()">🖨️ PRINT DAPUR</button>
+<button id="tabBtn-promo" onclick="tabAdmin='promo';render()">🎉 PROMO</button>
+<button id="tabBtn-laporan" onclick="tabAdmin='laporan';render()">📊 LAPORAN</button>
+</div>
+<div id="adminTabContent"></div>
+</div>
 </div>
 </div>
 </div>
@@ -161,9 +173,10 @@ let defaultMenus=[
 ].map((m,i)=>({id:i+1,nama:m.nama,harga:m.harga,kat:autoKat(m.nama),img:getImg(m.nama),show:true,desc:m.nama+' - Penyetan Kudus, sambal pedas nampol, lalapan segar.'}));
 let menus=defaultMenus;
 let cart=[],orders=[],bookings=[];
-let bkKelas='BIASA',mode='dine',tabKasir='pesanan',filterCat='SEMUA';
+let bkKelas='BIASA',mode='dine',tabKasir='pesanan',filterCat='SEMUA',tabAdmin='menu';
 let sel={id:null,sambal:'Ijo',pedas:0,nasi:'Putih',qty:1};
 let promo=localStorage.getItem('sp_promo')||'PROMO: PENYETAN KUDUS - PEDESNYA NAMPOL';
+let dapurShowHarga=localStorage.getItem('sp_dapur_harga')==='1';
 let kasirLogin=localStorage.getItem('sp_kasir_login')==='1',pelayanLogin=localStorage.getItem('sp_pelayan_login')==='1',adminLogin=localStorage.getItem('sp_admin_login')==='1',currentView='customer';
 function getMeja(){return new URLSearchParams(location.search).get('meja')||localStorage.getItem('meja')||'5'}
 function getRole(){let r=new URLSearchParams(location.search).get('role');if(r)return r.toLowerCase();if(new URLSearchParams(location.search).get('meja'))return 'customer';return 'all'}
@@ -192,6 +205,21 @@ function cariHarga(nama){
   let mm2=menus.find(x=>nama.toLowerCase().includes(x.nama.toLowerCase())||x.nama.toLowerCase().includes(nama.toLowerCase()));
   return mm2?mm2.harga:0;
 }
+function toggleDapurHarga(){dapurShowHarga=!dapurShowHarga;localStorage.setItem('sp_dapur_harga',dapurShowHarga?'1':'0');if(fbReady)db.ref('dapurShowHarga').set(dapurShowHarga);render();alert(dapurShowHarga?'Dapur sekarang BISA liat harga':'Dapur sekarang GAK BISA liat harga - Aman');}
+function renderAdmin(){
+  let el=document.getElementById('adminTabContent');if(!el)return;
+  ['menu','dapur','promo','laporan'].forEach(t=>{let b=document.getElementById('tabBtn-'+t);if(b)b.classList.toggle('on',tabAdmin===t)});
+  if(tabAdmin==='menu'){
+    el.innerHTML=`<div class="adminCard"><h2 style="color:#111">➕ Tambah Menu</h2><input id="mNama" placeholder="Nama Menu"><input id="mHarga" type="number" placeholder="Harga"><input id="mKat" placeholder="Kategori - DENGAN NASI / TANPA NASI / MINUMAN"><p style="font-size:12px;color:#555">Foto Menu:</p><input id="mFoto" type="file" accept="image/*"><input id="mFotoUrl" placeholder="Atau tempel link foto - contoh: https://..."><button class="big orange" style="margin-top:10px" onclick="tambahMenu()">TAMBAH MENU</button></div><h2 style="color:#111;margin:10px 0 8px">📋 Daftar Menu (${menus.length})</h2><div id="adminList"></div>`;
+    document.getElementById('adminList').innerHTML=menus.map((m,i)=>`<div class="adminMenuRow"><img src="${m.img}" onerror="this.src='https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800'"><div style="flex:1"><b style="color:#111">${m.nama}</b><br><span style="color:#888;font-size:12px">${m.kat} • ${m.show?'✅ TAMPIL':'⛔ DISEMBUNYIKAN'}</span><div style="color:#FF6B00;font-weight:900">Rp ${m.harga.toLocaleString('id-ID')}</div></div><div style="display:flex;flex-direction:column;gap:6px"><button style="padding:8px 12px;border:0;border-radius:10px;background:#FACC15;font-weight:800;cursor:pointer" onclick="editHarga(${i})">EDIT HARGA</button><button style="padding:8px 12px;border:0;border-radius:10px;background:#E5E5E5;font-weight:800;cursor:pointer" onclick="toggleShow(${i})">${m.show?'SEMBUNYIKAN':'TAMPILKAN'}</button></div></div>`).join('');
+  } else if(tabAdmin==='dapur'){
+    el.innerHTML=`<div class="adminCard"><h2 style="color:#111">🖨️ PRINT DAPUR</h2><p style="color:#111">${dapurShowHarga?'Status: ON - Dapur BISA liat harga':'Status: OFF - Dapur GAK liat harga (Aman)'}</p><button class="${dapurShowHarga?'big red':'big yellow'}" onclick="toggleDapurHarga()">${dapurShowHarga?'GANTI JADI OFF - SEMBUNYIKAN HARGA':'GANTI JADI ON - LIHAT HARGA'}</button><p style="font-size:12px;color:#888">OFF = dapur cuma liat nama menu. ON = dapur bisa liat harga.</p></div>`;
+  } else if(tabAdmin==='promo'){
+    el.innerHTML=`<div class="adminCard"><h2 style="color:#111">🎉 Promo</h2><input id="promoText" placeholder="Tulis Promo" value="${promo}"><button class="big yellow" onclick="setPromo()">SIMPAN PROMO</button><p style="color:#111">${promo}</p></div>`;
+  } else {
+    el.innerHTML=`<div class="adminCard"><h2 style="color:#111">📊 Laporan Hari Ini</h2><div style="color:#111">Hari ini: ${orders.length} pesanan, Total Rp ${orders.reduce((s,o)=>s+(o.total||0),0).toLocaleString('id-ID')}. Booking: ${bookings.length}.</div></div>`;
+  }
+}
 function render(){
 let q=(document.getElementById('searchInp').value||'').toLowerCase();
 let cats=['SEMUA','DENGAN NASI','TANPA NASI','MINUMAN','BEBEK','AYAM','LELE'];
@@ -217,9 +245,7 @@ else if(tabKasir==='ditolak'){let f=orders.map((o,i)=>({o,i})).filter(x=>x.o.sta
 else if(tabKasir==='selesai'){let f=orders.map((o,i)=>({o,i})).filter(x=>x.o.status==='SELESAI');document.getElementById('kasirList').innerHTML=f.length?f.map(x=>`<div class="card"><b>${x.o.meja} - SELESAI - ${x.o.waktu}</b><br>${bersihNama(x.o.items)}<br><b>Total Rp ${x.o.total.toLocaleString('id-ID')}</b></div>`).join(''):'Belum ada yang selesai.'}
 else{document.getElementById('kasirList').innerHTML=bookings.length?bookings.map((b,i)=>`<div class="card"><b>BOOKING - ${b.nama} - Jam ${b.jam} - ${b.orang} Orang - ${b.kelas}</b><br>Status: ${b.meja||'Belum dikasih meja'}<div class="row" style="margin-top:8px"><button class="big yellow" onclick="pilihMeja(${i},'VIP 1')">VIP 1</button><button class="big yellow" onclick="pilihMeja(${i},'VIP 2')">VIP 2</button><button class="big yellow" onclick="pilihMeja(${i},'BIASA 1')">BIASA 1</button></div><div class="row" style="margin-top:8px"><button class="big green" onclick="kunciMeja(${i})">SETUJU & KUNCI MEJA</button><button class="big red" onclick="tolakBooking(${i})">TOLAK</button></div></div>`).join(''):'Belum ada booking.'}
 document.getElementById('pelayanList').innerHTML=orders.filter(o=>o.status==='DISETUJUI').map(o=>`${o.meja} - ${bersihNama(o.items)}`).join('<br>')||'Belum ada yang di-print.';
-document.getElementById('adminList').innerHTML=menus.map((m,i)=>`<div class="card">${m.nama} - Rp ${m.harga.toLocaleString('id-ID')} - ${m.show?'TAMPIL':'DISEMBUNYIKAN'}<div class="row" style="margin-top:8px"><button class="big yellow" onclick="editHarga(${i})">EDIT HARGA</button><button class="big gray" onclick="toggleShow(${i})">SEMBUNYIKAN</button></div></div>`).join('');
-document.getElementById('laporan').innerHTML=`Hari ini: ${orders.length} pesanan, Total Rp ${orders.reduce((s,o)=>s+o.total,0).toLocaleString('id-ID')}. Booking: ${bookings.length}.`;
-document.getElementById('promoOut').innerText=promo;
+renderAdmin();
 }
 function openDetail(id){let m=menus.find(x=>String(x.id)===String(id));let isFood=(m.kat==='DENGAN NASI'||m.kat==='TANPA NASI');sel={id:m.id,sambal:isFood?'Ijo':'-',pedas:0,nasi:isFood?'Putih':'-',qty:1};let opt=isFood?`<p><b>Pilih Sambal</b></p><button class="opt on" onclick="selSambal(this,'Ijo')">Ijo</button><button class="opt" onclick="selSambal(this,'Terasi')">Terasi</button><p style="margin-top:12px"><b>Pilih Nasi</b></p><button class="opt on" onclick="selNasi(this,'Putih')">Putih</button><button class="opt" onclick="selNasi(this,'Liwet')">Liwet</button>`:`<p style="color:#aaa">Menu ini gak pake sambal / nasi.</p>`;document.getElementById('detailBox').innerHTML=`<div class="detail"><img src="${m.img}"><div class="detailBody"><p onclick="closeDetail()" style="color:#888;cursor:pointer">← Kembali</p><div class="row"><h2 style="margin:0">${m.nama}</h2><span class="price" style="text-align:right">Rp ${m.harga.toLocaleString('id-ID')}</span></div><p style="color:#FF6B00">⭐ 4.7 • 15-20 Menit • ${m.kat}</p><p style="color:#ccc;line-height:1.5"><b>Description</b><br>${m.desc}</p>${opt}<div style="margin-top:14px"><b>Add-ons</b><p style="color:#888;font-size:13px">Sambal extra, kerupuk, nasi tambah bisa request ke kasir.</p></div><div class="row" style="align-items:center;margin-top:16px"><button class="qtyBtn" onclick="sel.qty=Math.max(1,sel.qty-1);document.getElementById('qtyTxt').innerText=sel.qty;document.getElementById('addBtn').innerText='Add to Cart - Rp '+(sel.qty*${m.harga}).toLocaleString('id-ID')">-</button><b id="qtyTxt" style="text-align:center;font-size:20px">1</b><button class="qtyBtn" onclick="sel.qty++;document.getElementById('qtyTxt').innerText=sel.qty;document.getElementById('addBtn').innerText='Add to Cart - Rp '+(sel.qty*${m.harga}).toLocaleString('id-ID')">+</button><button class="big orange" id="addBtn" style="flex:2" onclick="addFromDetail()">Add to Cart - Rp ${m.harga.toLocaleString('id-ID')}</button></div></div></div>`;window.scrollTo(0,0)}
 function selSambal(el,v){el.parentElement.querySelectorAll('.opt').forEach(c=>c.classList.remove('on'));el.classList.add('on');sel.sambal=v}
@@ -275,14 +301,21 @@ function rapiDapur(str){
   let parts = String(str).split(' + TAMBAH: ');
   let out = '';
   parts.forEach((p, idx)=>{
-    if(idx>0) out += `<div style="text-align:center">--- TAMBAH ---</div>`;
+    if(idx>0) out += `<div style="text-align:center;font-size:14px">--- TAMBAH ---</div>`;
     let items = p.split(', ');
     items.forEach(it=>{
       let m = it.match(/(\d+)x\s+(.+)/);
       let qty = m ? parseInt(m[1]) : 1;
       let nama = m ? m[2] : it;
       nama = bersihNama(nama);
-      out += `<div style="margin-bottom:10px"><b>${qty}x ${nama}</b></div>`;
+      nama = nama.replace(/Rp\s*[\d.,]+/gi,'').replace(/Rp/gi,'').trim();
+      if(dapurShowHarga){
+        let namaBersih = nama.replace(/Sambal.*$/i,'').trim();
+        let harga = cariHarga(namaBersih);
+        out += `<div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:15px"><span><b>${qty}x ${nama}</b></span><span>Rp ${(qty*harga).toLocaleString('id-ID')}</span></div>`;
+      } else {
+        out += `<div style="margin-bottom:8px;font-size:16px;line-height:1.3"><b>${qty}x ${nama}</b></div>`;
+      }
     });
   });
   return out;
@@ -329,6 +362,7 @@ db.ref('menus').on('value',snap=>{
   render();
 });
 db.ref('promo').on('value',snap=>{if(snap.val()){promo=snap.val();render();}});
+db.ref('dapurShowHarga').on('value',snap=>{if(snap.val()!==null){dapurShowHarga=snap.val()===true;localStorage.setItem('sp_dapur_harga',dapurShowHarga?'1':'0');render();}});
 }
 (function(){let m=new URLSearchParams(location.search).get('meja');if(m){localStorage.setItem('meja',m);}let meja=getMeja();let lb=document.getElementById('mejaLabel');if(lb){lb.innerHTML='MEJA '+meja+' (dari QR Pelayan) • KUDUS 🔒';}let no=document.getElementById('mejaNo');if(no)no.innerText=meja;let role=getRole();if(role!=='all'){let nav=document.getElementById('mainNav');if(nav)nav.style.display='none';let bn=document.getElementById('bottomNav');if(bn&&(role==='pelayan'||role==='kasir'||role==='admin'))bn.style.display='none';let cb=document.getElementById('cartBar');if(cb&&(role!=='customer'))cb.style.display='none';currentView=role;if(role==='kasir')syncKasirLoginUI();if(role==='pelayan')syncPelayanLoginUI();if(role==='admin')syncAdminLoginUI();show(role);}else{render();}startFirebaseSync();})();
 </script></body></html>
