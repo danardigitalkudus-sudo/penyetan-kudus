@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Penyetan Kudus — Premium</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',sans-serif}
+body{background:#FFF8F0;color:#2D1A22}
+header{position:sticky;top:0;background:rgba(255,248,240,.95);backdrop-filter:blur(12px);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #F5E6C8;z-index:10}
+.logo{font-weight:900;font-size:1.1rem}.logo span{color:#D4AF37}
+.btn{padding:11px 16px;border-radius:999px;border:0;font-weight:800;cursor:pointer}.btnGold{background:linear-gradient(135deg,#FF4D7E,#D4AF37);color:#fff}
+.wrap{padding:0 16px 130px;max-width:560px;margin:auto}
+.hero{text-align:center;padding:28px 0 10px}.hero h1{font-family:'Playfair Display',serif;font-size:30px;line-height:1.1}
+.hero h1 i{color:#D4AF37}.hero p{color:#777;margin:10px auto;max-width:480px}
+.hero img{width:100%;height:230px;object-fit:cover;border-radius:22px;margin-top:14px;border:1px solid #F5E6C8}
+.promo{background:linear-gradient(135deg,#2D1A22,#3A2A00);color:#F5C86E;border-radius:18px;padding:14px 16px;text-align:center;margin:16px 0;font-weight:800}
+.search{width:100%;padding:13px;border:1px solid #F5E6C8;border-radius:999px;background:#fff;margin:10px 0;font-size:15px;outline:0}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.chip{flex-shrink:0;padding:10px 16px;border-radius:999px;border:1px solid #F5E6C8;background:#fff;font-weight:700;cursor:pointer}.chip.on{background:linear-gradient(135deg,#FF4D7E,#D4AF37);color:#fff;border:0}
+.card{background:#fff;border:1px solid #F5E6C8;border-radius:18px;padding:12px;margin-bottom:12px;display:flex;gap:12px;align-items:center}
+.card img{width:82px;height:82px;object-fit:cover;border-radius:12px}
+.price{color:#B8860B;font-weight:900}.best{font-size:11px;background:#FEF3C7;color:#92400E;padding:3px 8px;border-radius:999px;font-weight:800}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.gal img{width:100%;height:120px;object-fit:cover;border-radius:14px}
+.testi{background:#fff;border:1px solid #F5E6C8;border-radius:18px;padding:14px;margin-bottom:10px}.testi b{color:#D4AF37}
+.bottomBar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #F5E6C8;padding:12px 16px;max-width:560px;margin:auto;display:flex;gap:8px;align-items:center}
+</style></head><body>
+<header><div class="logo">Penyetan Kudus 👑 <span style="font-size:.7rem;background:#D4AF37;color:#fff;padding:2px 8px;border-radius:999px">PREMIUM</span></div><button class="btn btnGold" onclick="waUmum()">Chat WA</button></header>
+<div class="wrap">
+<section class="hero"><small style="letter-spacing:.2em;color:#B8860B;font-weight:800">KUDUS • BUKA SETIAP HARI</small><h1 id="heroJudul"></h1><p id="heroDesc"></p><img id="heroImg"><div style="margin-top:14px"><button class="btn btnGold" onclick="scrollKeMenu()">Lihat Menu ↓</button></div></section>
+<div class="promo" id="promoTxt"></div>
+<input class="search" id="cari" placeholder="🔍 Cari menu..." oninput="render()">
+<div class="cats" id="cats"></div><div id="listMenu"></div>
+<h3 style="font-family:'Playfair Display',serif;margin:16px 0 10px">📸 Galeri Usaha</h3><div class="gal" id="galeri"></div>
+<h3 style="font-family:'Playfair Display',serif;margin:10px 0">⭐ Kata Customer</h3><div id="testiList"></div>
+<div style="background:#2D1A22;color:#fff;border-radius:18px;padding:18px;text-align:center;margin-top:14px"><h3>📍 Lokasi & Jam Buka</h3><p id="alamatTxt" style="color:#DDD;font-size:.9rem;margin-top:6px"></p><p id="jamTxt" style="color:#F5C86E;font-weight:700"></p><button class="btn btnGold" style="margin-top:12px;width:100%" onclick="waUmum()">Pesan via WhatsApp →</button></div>
+</div>
+<div class="bottomBar"><span id="cartTxt" style="font-weight:900;flex:1">Keranjang: 0</span><button class="btn btnGold" style="flex:2" onclick="checkoutWA()">Pesan Sekarang → WA</button></div>
+<script>
+const CONFIG = {
+  nama: "Penyetan Kudus",
+  tagline: "Penyetan Kudus,", tagline2: "Enak & Terpercaya.",
+  desc: "Sambal pedas nampol, lalapan segar, harga bersahabat. Pesan langsung dari web, gak perlu antri.",
+  wa: "6281234567890",
+  alamat: "Jl. Sunan Kudus No. 12, Kudus, Jawa Tengah",
+  jam: "Buka 10.00 — 21.00 WIB",
+  promo: "🔥 PROMO HARI INI: Beli 2 Gratis Es Teh — Berlaku Sampai Jam 21.00!",
+  heroImg: "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800&q=80",
+  galeri: ["https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400","https://images.unsplash.com/photo-1562967914-608f82629710?w=400","https://images.unsplash.com/photo-1580476262798-bddd9f4b7369?w=400","https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=400"],
+  testi: [{nama:"Budi — Kudus",teks:"Penyetannya enak banget, sambalnya nampol! Pesan lewat web gampang."},{nama:"Sari — Kudus",teks:"Pelayanannya cepet, baru pesan 10 menit langsung dateng."}],
+  items: [
+    {nama:"Nasi Ayam Penyet",kat:"Makanan",harga:20000,best:true,img:"https://images.unsplash.com/photo-1562967914-608f82629710?w=400",desc:"Ayam penyet + nasi + sambal + lalapan"},
+    {nama:"Nasi Lele Penyet",kat:"Makanan",harga:12000,best:false,img:"https://images.unsplash.com/photo-1580476262798-bddd9f4b7369?w=400",desc:"Lele goreng + nasi + sambal + lalapan"},
+    {nama:"Es Teh Jumbo",kat:"Minuman",harga:4000,best:false,img:"https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=400",desc:"Es teh manis jumbo, seger"},
+    {nama:"Es Jeruk",kat:"Minuman",harga:4000,best:false,img:"https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=400",desc:"Es jeruk peras asli"},
+  ]
+};
+let filterCat="Semua", cart=[];
+function render(){
+  document.getElementById("heroJudul").innerHTML=CONFIG.tagline+"<br><i>"+CONFIG.tagline2+"</i>";
+  document.getElementById("heroDesc").textContent=CONFIG.desc;
+  document.getElementById("heroImg").src=CONFIG.heroImg;
+  document.getElementById("promoTxt").textContent=CONFIG.promo;
+  document.getElementById("alamatTxt").textContent=CONFIG.alamat;
+  document.getElementById("jamTxt").textContent=CONFIG.jam;
+  let q=(document.getElementById("cari").value||"").toLowerCase();
+  let cats=["Semua",...new Set(CONFIG.items.map(i=>i.kat))];
+  document.getElementById("cats").innerHTML=cats.map(c=>`<button class="chip ${filterCat===c?'on':''}" onclick="filterCat='${c}';render()">${c}</button>`).join("");
+  let list=CONFIG.items.filter(i=>(filterCat==="Semua"||i.kat===filterCat)&&i.nama.toLowerCase().includes(q));
+  document.getElementById("listMenu").innerHTML=list.map(it=>`<div class="card"><img src="${it.img}"><div style="flex:1">${it.best?'<span class="best">⭐ BEST SELLER</span><br>':''}<b>${it.nama}</b><br><span style="color:#888;font-size:12px">${it.desc}</span><div class="price">Rp ${it.harga.toLocaleString('id-ID')}</div></div><button class="btn btnGold" onclick="tambah(${CONFIG.items.indexOf(it)})">+ Tambah</button></div>`).join("");
+  document.getElementById("galeri").innerHTML=CONFIG.galeri.map(g=>`<img src="${g}">`).join("");
+  document.getElementById("testiList").innerHTML=CONFIG.testi.map(t=>`<div class="testi">⭐⭐⭐⭐⭐<p style="color:#555;font-size:.9rem;margin:6px 0">"${t.teks}"</p><b>${t.nama}</b></div>`).join("");
+  let total=cart.reduce((s,c)=>s+c.harga*c.qty,0);
+  document.getElementById("cartTxt").textContent="Keranjang: "+cart.reduce((s,c)=>s+c.qty,0)+" • Rp "+total.toLocaleString('id-ID');
+}
+function tambah(i){let it=CONFIG.items[i];let a=cart.find(c=>c.nama===it.nama);if(a)a.qty++;else cart.push({...it,qty:1});render();}
+function scrollKeMenu(){document.getElementById("cari").scrollIntoView({behavior:'smooth'});}
+function waUmum(){window.open(`https://wa.me/${CONFIG.wa}?text=${encodeURIComponent("Halo "+CONFIG.nama+", saya mau pesan.")}`,"_blank");}
+function checkoutWA(){if(!cart.length)return alert("Keranjang masih kosong");let total=cart.reduce((s,c)=>s+c.harga*c.qty,0);let teks="Halo "+CONFIG.nama+"! Saya mau pesan:\n\n"+cart.map(c=>`${c.qty}x ${c.nama} — Rp ${(c.harga*c.qty).toLocaleString('id-ID')}`).join("\n")+"\n\nTotal: Rp "+total.toLocaleString('id-ID');window.open(`https://wa.me/${CONFIG.wa}?text=${encodeURIComponent(teks)}`,"_blank");}
+render();
+</script></body></html>
